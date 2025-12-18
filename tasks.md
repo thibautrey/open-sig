@@ -41,10 +41,10 @@ Status legend:
 - [x] Add runtime validators (Zod)
 
 ### F-1.2 Versioning & Provenance
-- [ ] Dataset versioning strategy
-- [ ] Map reproducibility rules
-- [ ] Lineage metadata (who depends on what)
-- [ ] Audit trail model
+- [x] Dataset versioning strategy
+- [x] Map reproducibility rules
+- [x] Lineage metadata (who depends on what)
+- [x] Audit trail model
 
 ---
 
