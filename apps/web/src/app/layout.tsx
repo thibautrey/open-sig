@@ -11,7 +11,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "opensig - Geospatial Platform",
+  title: "opensig - Plateforme Géospatiale",
   description: "Plateforme géospatiale avec séparation stricte RAW/MAP/VIEW",
 };
 
@@ -21,11 +21,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr">
+    <html lang="fr" suppressHydrationWarning>
       <body className={`${inter.variable} font-sans antialiased`}>
         <Providers>
-          <Header />
-          <main>{children}</main>
+          <div className="flex h-screen flex-col overflow-hidden">
+            <Header />
+            <main className="flex-1 overflow-hidden">{children}</main>
+          </div>
         </Providers>
       </body>
     </html>
