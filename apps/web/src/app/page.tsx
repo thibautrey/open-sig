@@ -6,7 +6,7 @@ import Link from "next/link"
 
 export default function Home() {
   return (
-    <div className="flex flex-col h-full overflow-auto">
+    <div className="flex flex-col h-full w-full overflow-auto">
       {/* Hero Section */}
       <div className="relative overflow-hidden border-b bg-gradient-to-br from-background via-background to-muted/30">
         <div className="container mx-auto px-6 py-16 md:py-24">

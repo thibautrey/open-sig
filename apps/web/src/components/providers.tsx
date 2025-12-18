@@ -21,7 +21,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <SidebarProvider defaultOpen={true}>
+        <SidebarProvider defaultOpen={true} className="flex flex-col h-full w-full">
           {children}
         </SidebarProvider>
       </TooltipProvider>
