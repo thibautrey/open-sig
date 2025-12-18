@@ -16,29 +16,29 @@ Status legend:
 ## EPIC 0 – Foundations & Governance
 
 ### F-0.1 Project Bootstrapping
-- [ ] Initialize monorepo structure
-- [ ] Define package boundaries (`apps`, `packages`, `docs`)
-- [ ] Configure TypeScript base config
-- [ ] Setup linting & formatting
-- [ ] Define commit & branch conventions
+- [x] Initialize monorepo structure
+- [x] Define package boundaries (`apps`, `packages`, `docs`)
+- [x] Configure TypeScript base config
+- [x] Setup linting & formatting
+- [x] Define commit & branch conventions
 
 ### F-0.2 Architectural Principles
 - [x] Define RAW / MAP / VIEW separation
 - [x] Write core specification (`spec.md`)
-- [ ] Define invariants enforcement strategy
-- [ ] Document non-goals explicitly
-- [ ] Create ADR template
+- [x] Define invariants enforcement strategy
+- [x] Document non-goals explicitly
+- [x] Create ADR template
 
 ---
 
 ## EPIC 1 – Domain Model & Core Types
 
 ### F-1.1 Shared Domain Package (`@opensig/core`)
-- [ ] Define RawDataset type
-- [ ] Define MapDefinition type
-- [ ] Define ViewDefinition type
-- [ ] Define dependency graph rules
-- [ ] Add runtime validators (Zod)
+- [x] Define RawDataset type
+- [x] Define MapDefinition type
+- [x] Define ViewDefinition type
+- [x] Define dependency graph rules
+- [x] Add runtime validators (Zod)
 
 ### F-1.2 Versioning & Provenance
 - [ ] Dataset versioning strategy

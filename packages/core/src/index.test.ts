@@ -203,7 +203,8 @@ describe('opensig core types', () => {
       // This test would require manually crafting invalid dependencies
       // since our type system prevents it at compile time
       const nodes = [
-        { id: 'view-1', type: 'view' as const, dependsOn: ['raw-1'] }, // INVALID
+        { id: 'raw-1', type: 'raw' as const, dependsOn: [] },
+        { id: 'view-1', type: 'view' as const, dependsOn: ['raw-1'] }, // INVALID: VIEW cannot depend on RAW
       ];
 
       const validation = validateDependencyGraph(nodes);
