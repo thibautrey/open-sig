@@ -1,239 +1,323 @@
-import { ArrowRight, Database, Eye, Globe, Layers, Map, Shield, Zap } from "lucide-react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+'use client';
 
-import { Button } from "@/components/ui/button"
-import Link from "next/link"
+import {
+  ArrowRight,
+  Book,
+  Box,
+  Eye,
+  FolderClock,
+  MousePointer2,
+  PlusCircle,
+  UploadCloud,
+  Briefcase,
+} from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { ProjectsManagerModal } from '@/components/projects-manager-modal';
+import Link from 'next/link';
+import type { LucideIcon } from 'lucide-react';
+import { useDataStore } from '@/lib/store';
+import { useMemo } from 'react';
+
+type QuickAction = {
+  title: string;
+  description: string;
+  href: string;
+  icon: LucideIcon;
+};
+
+type LastItem = {
+  type: 'VIEW' | 'MAP' | 'RAW';
+  title: string;
+  subtitle?: string;
+  updatedAt: string;
+  href: string;
+};
+
+const quickActions: QuickAction[] = [
+  {
+    title: 'Nouveau projet MAP',
+    description: 'Créez une carte à partir de vos datasets RAW.',
+    href: '/map',
+    icon: PlusCircle,
+  },
+  {
+    title: 'Importer des données RAW',
+    description: 'Déposez ou ajoutez un fichier GeoJSON, Shapefile, WFS.',
+    href: '/raw',
+    icon: UploadCloud,
+  },
+  {
+    title: 'Ouvrir le visualiseur VIEW',
+    description: 'Consultez vos vues et styles existants.',
+    href: '/view',
+    icon: Eye,
+  },
+  {
+    title: 'Documentation & aide',
+    description: 'Guides rapides et raccourcis clavier.',
+    href: '/docs',
+    icon: Book,
+  },
+];
+
+function QuickShortcut({ action }: { action: QuickAction }) {
+  const Icon = action.icon;
+
+  return (
+    <Link
+      href={action.href}
+      className="group flex items-center justify-between gap-4 rounded-2xl border border-border/60 bg-card/70 p-4 transition hover:-translate-y-0.5 hover:border-primary/70 hover:bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/60"
+    >
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition group-hover:bg-primary/15">
+          <Icon className="h-5 w-5" />
+        </div>
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-foreground">{action.title}</p>
+          <p className="text-xs text-muted-foreground">{action.description}</p>
+        </div>
+      </div>
+      <ArrowRight className="h-4 w-4 text-muted-foreground transition group-hover:text-primary" />
+    </Link>
+  );
+}
+
+function formatRelativeTime(dateString: string) {
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return 'Date inconnue';
+
+  const diff = Date.now() - date.getTime();
+  const units = [
+    { limit: 60, name: 'seconde', value: 1000 },
+    { limit: 60, name: 'minute', value: 60 * 1000 },
+    { limit: 24, name: 'heure', value: 60 * 60 * 1000 },
+    { limit: 7, name: 'jour', value: 24 * 60 * 60 * 1000 },
+    { limit: 4, name: 'semaine', value: 7 * 24 * 60 * 60 * 1000 },
+    { limit: Infinity, name: 'mois', value: 30 * 24 * 60 * 60 * 1000 },
+  ];
+
+  for (const unit of units) {
+    const value = Math.floor(diff / unit.value);
+    if (value < unit.limit) {
+      const plural = value > 1 ? 's' : '';
+      return value === 0 ? "À l'instant" : `Il y a ${value} ${unit.name}${plural}`;
+    }
+  }
+
+  return 'Il y a longtemps';
+}
 
 export default function Home() {
+  const { rawDatasets, mapDefinitions, viewDefinitions, projects } = useDataStore();
+
+  const counts = useMemo(
+    () => ({
+      raw: rawDatasets.length,
+      map: mapDefinitions.length,
+      view: viewDefinitions.length,
+      project: projects.length,
+    }),
+    [rawDatasets.length, mapDefinitions.length, viewDefinitions.length, projects.length]
+  );
+
+  const lastItem = useMemo<LastItem | null>(() => {
+    const mapLookup = new Map(mapDefinitions.map((m) => [m.id, m]));
+    const rawLookup = new Map(rawDatasets.map((r) => [r.id, r]));
+    const candidates: LastItem[] = [];
+
+    viewDefinitions.forEach((view) => {
+      const mapName = mapLookup.get(view.mapId)?.name;
+      candidates.push({
+        type: 'VIEW',
+        title: view.name,
+        subtitle: mapName ? `Basée sur ${mapName}` : undefined,
+        updatedAt: view.updatedAt ?? view.createdAt,
+        href: '/view',
+      });
+    });
+
+    mapDefinitions.forEach((map) => {
+      const sources = map.inputs
+        .map((id) => rawLookup.get(id)?.name ?? null)
+        .filter(Boolean) as string[];
+
+      const sourceLabel =
+        sources.length === 0
+          ? 'Aucune source RAW liée'
+          : sources.length <= 2
+            ? `Sources: ${sources.join(', ')}`
+            : `Sources: ${sources.slice(0, 2).join(', ')} +${sources.length - 2}`;
+
+      candidates.push({
+        type: 'MAP',
+        title: map.name,
+        subtitle: sourceLabel,
+        updatedAt: map.updatedAt ?? map.createdAt,
+        href: '/map',
+      });
+    });
+
+    rawDatasets.forEach((raw) => {
+      const featureLabel =
+        raw.featureCount > 0
+          ? `${raw.featureCount} entité${raw.featureCount > 1 ? 's' : ''}`
+          : raw.geometryType;
+
+      candidates.push({
+        type: 'RAW',
+        title: raw.name,
+        subtitle: featureLabel,
+        updatedAt: raw.updatedAt ?? raw.createdAt,
+        href: '/raw',
+      });
+    });
+
+    if (candidates.length === 0) return null;
+
+    return candidates.sort(
+      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    )[0];
+  }, [mapDefinitions, rawDatasets, viewDefinitions]);
+
   return (
-    <div className="flex flex-col h-full w-full overflow-auto">
-      {/* Hero Section */}
-      <div className="relative overflow-hidden border-b bg-gradient-to-br from-background via-background to-muted/30">
-        <div className="container mx-auto px-6 py-16 md:py-24">
-          <div className="max-w-3xl">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
-                <Layers className="h-5 w-5 text-primary-foreground" />
-              </div>
-              <span className="text-xl font-bold">opensig</span>
-            </div>
-            <h1 className="text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl mb-6">
-              Plateforme géospatiale
-              <span className="text-primary"> professionnelle</span>
-            </h1>
-            <p className="text-xl text-muted-foreground mb-8 max-w-2xl">
-              Architecture moderne avec séparation stricte des responsabilités.
-              Du stockage à la visualisation en passant par la cartographie.
-            </p>
-            <div className="flex flex-wrap gap-4">
-              <Button asChild size="lg" className="h-12 px-6">
-                <Link href="/view">
-                  <Globe className="mr-2 h-5 w-5" />
-                  Ouvrir la carte
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="lg" className="h-12 px-6">
-                <Link href="/raw">
-                  <Database className="mr-2 h-5 w-5" />
-                  Gérer les données
-                </Link>
-              </Button>
-            </div>
+    <div className="relative flex h-full w-full overflow-auto bg-gradient-to-br from-muted/40 via-background to-background">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(59,130,246,0.08),transparent_35%),radial-gradient(circle_at_80%_0%,rgba(16,185,129,0.07),transparent_30%)]" />
+
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-14">
+        <header className="space-y-2">
+          <h1 className="text-4xl font-semibold text-foreground sm:text-5xl">OpenSIG</h1>
+
+          <div className="flex flex-wrap gap-2 pt-2 text-xs text-muted-foreground">
+            <span className="rounded-full border border-border/70 bg-card/70 px-3 py-1">
+              RAW · {counts.raw}
+            </span>
+            <span className="rounded-full border border-border/70 bg-card/70 px-3 py-1">
+              MAP · {counts.map}
+            </span>
+            <span className="rounded-full border border-border/70 bg-card/70 px-3 py-1">
+              VIEW · {counts.view}
+            </span>
+            <span className="rounded-full border border-border/70 bg-card/70 px-3 py-1">
+              PROJET · {counts.project}
+            </span>
           </div>
-        </div>
-        
-        {/* Decorative elements */}
-        <div className="absolute top-1/2 right-0 -translate-y-1/2 w-1/3 h-full opacity-5">
-          <Globe className="w-full h-full" />
-        </div>
-      </div>
 
-      {/* Architecture Section */}
-      <div className="container mx-auto px-6 py-16">
-        <div className="text-center mb-12">
-          <h2 className="text-2xl font-bold mb-3">Architecture RAW → MAP → VIEW</h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            Une séparation claire des responsabilités pour une gestion professionnelle de vos données géospatiales
-          </p>
-        </div>
+          <div className="pt-4">
+            <ProjectsManagerModal
+              trigger={
+                <Button variant="outline" size="sm" className="gap-2">
+                  <Briefcase className="h-4 w-4" />
+                  Gérer les projets
+                </Button>
+              }
+            />
+          </div>
+        </header>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          {/* RAW */}
-          <Card className="relative overflow-hidden group hover:shadow-lg transition-all hover:border-blue-500/50">
-            <div className="absolute top-0 left-0 w-1 h-full bg-blue-500" />
-            <CardHeader>
-              <div className="flex items-center gap-3 mb-2">
-                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-500/10">
-                  <Database className="h-6 w-6 text-blue-500" />
-                </div>
-                <div>
-                  <CardTitle className="text-xl">RAW</CardTitle>
-                  <CardDescription>Données sources</CardDescription>
-                </div>
+        <div className="rounded-[28px] border border-border/70 bg-background/90 p-6 shadow-[0_30px_70px_-50px_rgba(15,23,42,0.45)] backdrop-blur-sm">
+          <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-xs uppercase tracking-[0.35em] text-muted-foreground">
+                <MousePointer2 className="h-4 w-4 text-primary" />
+                Démarrages rapides
               </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Stockage immuable et versionné de vos données géospatiales. 
-                Aucune logique de rendu, uniquement des faits.
-              </p>
-              <ul className="text-sm space-y-1.5">
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span> Import GeoJSON, Shapefile, WFS
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span> Validation schéma & géométrie
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span> Gestion des versions
-                </li>
-              </ul>
-              <Button asChild variant="ghost" className="w-full justify-between group-hover:bg-blue-500/10">
-                <Link href="/raw">
-                  Explorer les datasets
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* MAP */}
-          <Card className="relative overflow-hidden group hover:shadow-lg transition-all hover:border-green-500/50">
-            <div className="absolute top-0 left-0 w-1 h-full bg-green-500" />
-            <CardHeader>
-              <div className="flex items-center gap-3 mb-2">
-                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-green-500/10">
-                  <Map className="h-6 w-6 text-green-500" />
-                </div>
-                <div>
-                  <CardTitle className="text-xl">MAP</CardTitle>
-                  <CardDescription>Définitions cartographiques</CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Interprétations logiques et requêtes spatiales.
-                Compose et transforme les données RAW.
-              </p>
-              <ul className="text-sm space-y-1.5">
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span> Composition multi-sources
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span> Filtres et jointures spatiales
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span> Transformations géométriques
-                </li>
-              </ul>
-              <Button asChild variant="ghost" className="w-full justify-between group-hover:bg-green-500/10">
-                <Link href="/map">
-                  Créer une carte
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* VIEW */}
-          <Card className="relative overflow-hidden group hover:shadow-lg transition-all hover:border-purple-500/50">
-            <div className="absolute top-0 left-0 w-1 h-full bg-purple-500" />
-            <CardHeader>
-              <div className="flex items-center gap-3 mb-2">
-                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-purple-500/10">
-                  <Eye className="h-6 w-6 text-purple-500" />
-                </div>
-                <div>
-                  <CardTitle className="text-xl">VIEW</CardTitle>
-                  <CardDescription>Visualisations</CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Représentations visuelles interactives.
-                Styles, légendes et partage public.
-              </p>
-              <ul className="text-sm space-y-1.5">
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span> Styles personnalisés
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span> Interactions utilisateur
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-500">✓</span> Export et partage
-                </li>
-              </ul>
-              <Button asChild variant="ghost" className="w-full justify-between group-hover:bg-purple-500/10">
-                <Link href="/view">
-                  Ouvrir le visualiseur
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-
-      {/* Features Section */}
-      <div className="border-t bg-muted/30">
-        <div className="container mx-auto px-6 py-16">
-          <div className="grid gap-8 md:grid-cols-3">
-            <div className="flex gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                <Shield className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <h3 className="font-semibold mb-1">Séparation des responsabilités</h3>
-                <p className="text-sm text-muted-foreground">
-                  Chaque niveau ne peut que consommer en aval, jamais muter en amont.
-                </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {quickActions.map((action) => (
+                  <QuickShortcut key={action.title} action={action} />
+                ))}
               </div>
             </div>
-            <div className="flex gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                <Zap className="h-5 w-5 text-primary" />
+
+            <div className="flex flex-col gap-4">
+              <div className="rounded-2xl border border-border/70 bg-card/80 p-5 shadow-inner">
+                {lastItem ? (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-xs uppercase tracking-[0.35em] text-muted-foreground">
+                        <FolderClock className="h-4 w-4 text-primary" />
+                        {lastItem.type === 'RAW'
+                          ? 'Dernier dataset RAW'
+                          : lastItem.type === 'MAP'
+                            ? 'Dernière définition MAP'
+                            : 'Dernière vue VIEW'}
+                      </div>
+                      <span className="rounded-full bg-primary/10 px-3 py-1 text-[11px] font-medium text-primary">
+                        {formatRelativeTime(lastItem.updatedAt)}
+                      </span>
+                    </div>
+                    <div className="mt-3 space-y-2">
+                      <p className="text-xl font-semibold text-foreground">{lastItem.title}</p>
+                      {lastItem.subtitle && (
+                        <p className="text-sm text-muted-foreground">{lastItem.subtitle}</p>
+                      )}
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center gap-3">
+                      <Button asChild size="lg" className="px-5">
+                        <Link href={lastItem.href}>
+                          {lastItem.type === 'RAW'
+                            ? 'Ouvrir RAW'
+                            : lastItem.type === 'MAP'
+                              ? 'Ouvrir MAP'
+                              : 'Ouvrir VIEW'}
+                        </Link>
+                      </Button>
+                      <Button asChild variant="outline" size="lg" className="px-5">
+                        <Link
+                          href={
+                            lastItem.type === 'RAW'
+                              ? '/raw'
+                              : lastItem.type === 'MAP'
+                                ? '/map'
+                                : '/view'
+                          }
+                        >
+                          Parcourir les{' '}
+                          {lastItem.type === 'RAW'
+                            ? 'datasets'
+                            : lastItem.type === 'MAP'
+                              ? 'cartes'
+                              : 'vues'}
+                        </Link>
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center gap-2 text-xs uppercase tracking-[0.35em] text-muted-foreground">
+                      <FolderClock className="h-4 w-4 text-primary" />
+                      Aucun élément récent
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      Importez un dataset RAW ou créez une MAP pour voir apparaître vos derniers
+                      travaux ici.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button asChild size="lg" className="px-5">
+                        <Link href="/raw">Importer des données</Link>
+                      </Button>
+                      <Button asChild variant="outline" size="lg" className="px-5">
+                        <Link href="/map">Créer une carte</Link>
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
-              <div>
-                <h3 className="font-semibold mb-1">Performance optimisée</h3>
-                <p className="text-sm text-muted-foreground">
-                  Cache intelligent et génération de tuiles vectorielles à la demande.
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                <Globe className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <h3 className="font-semibold mb-1">Standards ouverts</h3>
-                <p className="text-sm text-muted-foreground">
-                  Compatible GeoJSON, WFS, WMS et formats SIG standards.
+
+              <div className="flex flex-col gap-2 rounded-2xl border border-dashed border-border/70 bg-card/60 p-4 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2 font-medium text-foreground">
+                  <Box className="h-4 w-4 text-primary" />
+                  Glisser-déposer un fichier pour l&apos;importer
+                </div>
+                <p>
+                  Formats pris en charge : GeoJSON, Shapefile, WFS. Les données restent immuables
+                  dans RAW.
                 </p>
               </div>
             </div>
           </div>
         </div>
       </div>
-
-      {/* Footer */}
-      <footer className="border-t mt-auto">
-        <div className="container mx-auto px-6 py-6">
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <p>© 2025 opensig. Plateforme géospatiale open-source.</p>
-            <div className="flex gap-4">
-              <Link href="/docs" className="hover:text-foreground transition-colors">
-                Documentation
-              </Link>
-              <Link href="https://github.com" className="hover:text-foreground transition-colors">
-                GitHub
-              </Link>
-            </div>
-          </div>
-        </div>
-      </footer>
     </div>
-  )
+  );
 }

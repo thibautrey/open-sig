@@ -1,7 +1,8 @@
-"use client"
+'use client';
 
 import {
   Book,
+  Briefcase,
   ChevronDown,
   Database,
   Download,
@@ -19,8 +20,7 @@ import {
   Share2,
   Upload,
   User,
-} from "lucide-react"
-import { Button } from "@/components/ui/button"
+} from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,15 +29,21 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { cn } from "@/lib/utils"
-import { SidebarTrigger } from "@/components/ui/sidebar"
+} from '@/components/ui/dropdown-menu';
+
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { ProjectsManagerModal } from '@/components/projects-manager-modal';
+import { ProjectContext } from '@/components/project-context';
+import { SidebarTrigger } from '@/components/ui/sidebar';
+import { cn } from '@/lib/utils';
+import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 
 export function Header() {
-  const pathname = usePathname()
-  const isMapView = pathname !== "/"
+  const [projectsModalOpen, setProjectsModalOpen] = useState(false);
+  const pathname = usePathname();
+  const isMapView = pathname !== '/';
 
   return (
     <header className="flex h-12 shrink-0 items-center border-b bg-background">
@@ -51,6 +57,9 @@ export function Header() {
           <span className="font-semibold">opensig</span>
         </Link>
       </div>
+
+      {/* Project Context - Like VS Code */}
+      <ProjectContext />
 
       {/* Menu Bar - ArcGIS Style */}
       <nav className="flex items-center gap-1 px-2">
@@ -68,7 +77,7 @@ export function Header() {
               Nouveau projet
               <DropdownMenuShortcut>⌘N</DropdownMenuShortcut>
             </DropdownMenuItem>
-            <DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setProjectsModalOpen(true)}>
               <FolderOpen className="mr-2 h-4 w-4" />
               Ouvrir projet
               <DropdownMenuShortcut>⌘O</DropdownMenuShortcut>
@@ -111,9 +120,7 @@ export function Header() {
                 Importer un dataset
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem>
-              Gérer les sources
-            </DropdownMenuItem>
+            <DropdownMenuItem>Gérer les sources</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="flex items-center gap-2 text-green-600">
               <Map className="h-4 w-4" />
@@ -125,9 +132,7 @@ export function Header() {
                 Créer une carte
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem>
-              Éditeur de requêtes
-            </DropdownMenuItem>
+            <DropdownMenuItem>Éditeur de requêtes</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="flex items-center gap-2 text-purple-600">
               <Eye className="h-4 w-4" />
@@ -139,9 +144,7 @@ export function Header() {
                 Créer une vue
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem>
-              Éditeur de styles
-            </DropdownMenuItem>
+            <DropdownMenuItem>Éditeur de styles</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -154,19 +157,11 @@ export function Header() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">
-            <DropdownMenuItem>
-              Analyse spatiale
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              Géotraitement
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              Statistiques
-            </DropdownMenuItem>
+            <DropdownMenuItem>Analyse spatiale</DropdownMenuItem>
+            <DropdownMenuItem>Géotraitement</DropdownMenuItem>
+            <DropdownMenuItem>Statistiques</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-              Validation des données
-            </DropdownMenuItem>
+            <DropdownMenuItem>Validation des données</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -189,8 +184,7 @@ export function Header() {
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem>
-              <HelpCircle className="mr-2 h-4 w-4" />
-              À propos d&apos;opensig
+              <HelpCircle className="mr-2 h-4 w-4" />À propos d&apos;opensig
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -203,10 +197,10 @@ export function Header() {
           <Link
             href="/raw"
             className={cn(
-              "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-              pathname === "/raw"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
+              'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+              pathname === '/raw'
+                ? 'bg-background text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
             )}
           >
             <Database className="h-3.5 w-3.5 text-blue-500" />
@@ -215,10 +209,10 @@ export function Header() {
           <Link
             href="/map"
             className={cn(
-              "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-              pathname === "/map"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
+              'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+              pathname === '/map'
+                ? 'bg-background text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
             )}
           >
             <Map className="h-3.5 w-3.5 text-green-500" />
@@ -227,10 +221,10 @@ export function Header() {
           <Link
             href="/view"
             className={cn(
-              "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-              pathname === "/view"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
+              'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+              pathname === '/view'
+                ? 'bg-background text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
             )}
           >
             <Eye className="h-3.5 w-3.5 text-purple-500" />
@@ -241,25 +235,10 @@ export function Header() {
         <Button variant="ghost" size="icon" className="h-8 w-8">
           <Settings className="h-4 w-4" />
         </Button>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="h-8 gap-2">
-              <User className="h-4 w-4" />
-              Connexion
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem>
-              <LogIn className="mr-2 h-4 w-4" />
-              Se connecter
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              Créer un compte
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
+
+      {/* Projects Manager Modal */}
+      <ProjectsManagerModal open={projectsModalOpen} onOpenChange={setProjectsModalOpen} />
     </header>
-  )
+  );
 }
