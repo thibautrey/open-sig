@@ -64,7 +64,7 @@
 │  ├─────────────────────────────────────────────────────┤   │
 │  │ Tables:                                             │   │
 │  │  • rawDatasets (RawDatasetRecord[])                 │   │
-│  │  • mapDefinitions (MapDefinitionRecord[])          │   │
+  │  • layers (LayerRecord[])                           │   │
 │  │  • viewDefinitions (ViewDefinitionRecord[])        │   │
 │  │  • projects (ProjectRecord[])  ◄── NOUVEAU         │   │
 │  └─────────────────────────────────────────────────────┘   │
@@ -94,7 +94,7 @@
 │    name: "string",                                         │
 │    description: "string",                                  │
 │    rawDatasetIds: ["uuid", ...],                          │
-│    mapDefinitionIds: ["uuid", ...],                       │
+    layerIds: ["uuid", ...],                               │
 │    viewDefinitionIds: ["uuid", ...],                      │
 │    createdAt: "ISO8601",                                  │
 │    updatedAt: "ISO8601"                                   │

@@ -12,11 +12,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   db,
   rawDatasetService,
-  mapDefinitionService,
+  layerService,
   viewDefinitionService,
   projectService,
   type RawDatasetRecord,
-  type MapDefinitionRecord,
+  type LayerRecord,
   type ViewDefinitionRecord,
   type ProjectRecord,
 } from '@/lib/db';
@@ -31,18 +31,12 @@ import { useDataStore } from '@/lib/store';
  * Call this once at the app root level.
  */
 export function useInitializeDatabase() {
-  const {
-    setRawDatasets,
-    setMapDefinitions,
-    setViewDefinitions,
-    setProjects,
-    setLoading,
-    setError,
-  } = useDataStore();
+  const { setRawDatasets, setLayers, setViewDefinitions, setProjects, setLoading, setError } =
+    useDataStore();
 
   // Use Dexie live queries for reactive updates
   const rawDatasets = useLiveQuery(() => db.rawDatasets.toArray());
-  const mapDefinitions = useLiveQuery(() => db.mapDefinitions.toArray());
+  const layers = useLiveQuery(() => db.layers.toArray());
   const viewDefinitions = useLiveQuery(() => db.viewDefinitions.toArray());
   const projects = useLiveQuery(() => db.projects.toArray());
 
@@ -54,10 +48,10 @@ export function useInitializeDatabase() {
   }, [rawDatasets, setRawDatasets]);
 
   useEffect(() => {
-    if (mapDefinitions !== undefined) {
-      setMapDefinitions(mapDefinitions);
+    if (layers !== undefined) {
+      setLayers(layers);
     }
-  }, [mapDefinitions, setMapDefinitions]);
+  }, [layers, setLayers]);
 
   useEffect(() => {
     if (viewDefinitions !== undefined) {
@@ -75,16 +69,15 @@ export function useInitializeDatabase() {
   useEffect(() => {
     const isLoaded =
       rawDatasets !== undefined &&
-      mapDefinitions !== undefined &&
+      layers !== undefined &&
       viewDefinitions !== undefined &&
       projects !== undefined;
 
     setLoading(!isLoaded);
-  }, [rawDatasets, mapDefinitions, viewDefinitions, projects, setLoading]);
+  }, [rawDatasets, layers, viewDefinitions, projects, setLoading]);
 
   return {
-    isLoading:
-      rawDatasets === undefined || mapDefinitions === undefined || viewDefinitions === undefined,
+    isLoading: rawDatasets === undefined || layers === undefined || viewDefinitions === undefined,
   };
 }
 
@@ -135,9 +128,9 @@ export function useRawDatasetActions() {
     async (id: string) => {
       try {
         // Check for dependent maps
-        const dependentMaps = await mapDefinitionService.getByRawDatasetId(id);
+        const dependentMaps = await layerService.getByRawDatasetId(id);
         if (dependentMaps.length > 0) {
-          throw new Error(`Cannot delete: ${dependentMaps.length} map(s) depend on this dataset`);
+          throw new Error(`Cannot delete: ${dependentMaps.length} layer(s) depend on this dataset`);
         }
         await rawDatasetService.delete(id);
       } catch (err) {
@@ -152,38 +145,38 @@ export function useRawDatasetActions() {
 }
 
 // ============================================
-// MAP Definition Hooks
+// Layer Hooks
 // ============================================
 
-export function useMapDefinitions() {
-  const { mapDefinitions, isLoading, error } = useDataStore();
-  return { data: mapDefinitions, isLoading, error };
+export function useLayers() {
+  const { layers, isLoading, error } = useDataStore();
+  return { data: layers, isLoading, error };
 }
 
-export function useMapDefinition(id: string | null) {
-  const mapDefinition = useLiveQuery(() => (id ? db.mapDefinitions.get(id) : undefined), [id]);
+export function useLayer(id: string | null) {
+  const layer = useLiveQuery(() => (id ? db.layers.get(id) : undefined), [id]);
   return {
-    data: mapDefinition,
-    isLoading: mapDefinition === undefined && id !== null,
+    data: layer,
+    isLoading: layer === undefined && id !== null,
   };
 }
 
-export function useMapDefinitionsByRawDataset(rawDatasetId: string | null) {
-  const maps = useLiveQuery(
+export function useLayersByRawDataset(rawDatasetId: string | null) {
+  const layers = useLiveQuery(
     () =>
       rawDatasetId
-        ? db.mapDefinitions.filter((map) => map.inputs.includes(rawDatasetId)).toArray()
+        ? db.layers.filter((layer) => layer.inputs.includes(rawDatasetId)).toArray()
         : [],
     [rawDatasetId]
   );
-  return { data: maps ?? [], isLoading: maps === undefined };
+  return { data: layers ?? [], isLoading: layers === undefined };
 }
 
-export function useMapDefinitionActions() {
+export function useLayerActions() {
   const { setError } = useDataStore();
 
   const create = useCallback(
-    async (data: Omit<MapDefinitionRecord, 'id' | 'createdAt' | 'updatedAt'>) => {
+    async (data: Omit<LayerRecord, 'id' | 'createdAt' | 'updatedAt'>) => {
       try {
         // Validate that all input datasets exist
         for (const inputId of data.inputs) {
@@ -192,10 +185,10 @@ export function useMapDefinitionActions() {
             throw new Error(`Input dataset ${inputId} not found`);
           }
         }
-        const result = await mapDefinitionService.create(data);
+        const result = await layerService.create(data);
         return result;
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to create map definition');
+        setError(err instanceof Error ? err.message : 'Failed to create layer');
         throw err;
       }
     },
@@ -203,7 +196,7 @@ export function useMapDefinitionActions() {
   );
 
   const update = useCallback(
-    async (id: string, data: Partial<Omit<MapDefinitionRecord, 'id' | 'createdAt'>>) => {
+    async (id: string, data: Partial<Omit<LayerRecord, 'id' | 'createdAt'>>) => {
       try {
         // Validate inputs if provided
         if (data.inputs) {
@@ -214,10 +207,10 @@ export function useMapDefinitionActions() {
             }
           }
         }
-        const result = await mapDefinitionService.update(id, data);
+        const result = await layerService.update(id, data);
         return result;
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to update map definition');
+        setError(err instanceof Error ? err.message : 'Failed to update layer');
         throw err;
       }
     },
@@ -228,13 +221,13 @@ export function useMapDefinitionActions() {
     async (id: string) => {
       try {
         // Check for dependent views
-        const dependentViews = await viewDefinitionService.getByMapId(id);
+        const dependentViews = await viewDefinitionService.getByLayerId(id);
         if (dependentViews.length > 0) {
-          throw new Error(`Cannot delete: ${dependentViews.length} view(s) depend on this map`);
+          throw new Error(`Cannot delete: ${dependentViews.length} view(s) depend on this layer`);
         }
-        await mapDefinitionService.delete(id);
+        await layerService.delete(id);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to delete map definition');
+        setError(err instanceof Error ? err.message : 'Failed to delete layer');
         throw err;
       }
     },
@@ -261,10 +254,10 @@ export function useViewDefinition(id: string | null) {
   };
 }
 
-export function useViewDefinitionsByMap(mapId: string | null) {
+export function useViewDefinitionsByLayer(layerId: string | null) {
   const views = useLiveQuery(
-    () => (mapId ? db.viewDefinitions.where('mapId').equals(mapId).toArray() : []),
-    [mapId]
+    () => (layerId ? db.viewDefinitions.where('layerId').equals(layerId).toArray() : []),
+    [layerId]
   );
   return { data: views ?? [], isLoading: views === undefined };
 }
@@ -275,10 +268,10 @@ export function useViewDefinitionActions() {
   const create = useCallback(
     async (data: Omit<ViewDefinitionRecord, 'id' | 'createdAt' | 'updatedAt'>) => {
       try {
-        // Validate that the map exists
-        const mapExists = await mapDefinitionService.getById(data.mapId);
-        if (!mapExists) {
-          throw new Error(`Map definition ${data.mapId} not found`);
+        // Validate that the layer exists
+        const layerExists = await layerService.getById(data.layerId);
+        if (!layerExists) {
+          throw new Error(`Layer ${data.layerId} not found`);
         }
         const result = await viewDefinitionService.create(data);
         return result;
@@ -293,11 +286,11 @@ export function useViewDefinitionActions() {
   const update = useCallback(
     async (id: string, data: Partial<Omit<ViewDefinitionRecord, 'id' | 'createdAt'>>) => {
       try {
-        // Validate mapId if provided
-        if (data.mapId) {
-          const mapExists = await mapDefinitionService.getById(data.mapId);
-          if (!mapExists) {
-            throw new Error(`Map definition ${data.mapId} not found`);
+        // Validate layerId if provided
+        if (data.layerId) {
+          const layerExists = await layerService.getById(data.layerId);
+          if (!layerExists) {
+            throw new Error(`Layer ${data.layerId} not found`);
           }
         }
         const result = await viewDefinitionService.update(id, data);

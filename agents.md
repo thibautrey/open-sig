@@ -14,9 +14,11 @@ Each agent operates on **one level only** unless explicitly authorized.
 ## 1. Data Agent (RAW level)
 
 ### Role
+
 Responsible for ingesting, validating, and maintaining raw geospatial datasets.
 
 ### Responsibilities
+
 - Import datasets (files, APIs, streams)
 - Validate schema, geometry, CRS
 - Manage dataset versions
@@ -24,24 +26,28 @@ Responsible for ingesting, validating, and maintaining raw geospatial datasets.
 - Maintain metadata and provenance
 
 ### Permissions
+
 - Create RAW datasets
 - Read RAW datasets
 - Replace or append versions
 - ❌ Cannot define maps or views
 
 ### Examples
+
 - Data engineer
 - ETL pipeline
 - Automated sync agent
 
 ---
 
-## 2. Cartography Agent (MAP level)
+## 2. Cartography Agent (Layer level)
 
 ### Role
+
 Defines logical geospatial interpretations based on one or more RAW datasets.
 
 ### Responsibilities
+
 - Compose datasets
 - Define spatial queries and joins
 - Apply filters and transformations
@@ -49,13 +55,15 @@ Defines logical geospatial interpretations based on one or more RAW datasets.
 - Optimize queries for performance
 
 ### Permissions
+
 - Read RAW datasets
-- Create and update MAP definitions
+- Create and update layer definitions
 - Refresh materialized outputs
 - ❌ Cannot alter RAW data
 - ❌ Cannot define visual styles
 
 ### Examples
+
 - GIS specialist
 - Spatial analyst
 - Automated processing pipeline
@@ -65,9 +73,11 @@ Defines logical geospatial interpretations based on one or more RAW datasets.
 ## 3. Visualization Agent (VIEW level)
 
 ### Role
+
 Transforms cartographic outputs into consumable visual representations.
 
 ### Responsibilities
+
 - Define styles (colors, symbols, labels)
 - Configure interactions
 - Assemble multi-layer scenes
@@ -75,12 +85,14 @@ Transforms cartographic outputs into consumable visual representations.
 - Configure export and sharing
 
 ### Permissions
-- Read MAP outputs
+
+- Read Layer outputs
 - Create and update VIEW definitions
 - Publish and share views
 - ❌ Cannot access RAW datasets directly
 
 ### Examples
+
 - Product designer
 - Analyst
 - Business user
@@ -91,9 +103,11 @@ Transforms cartographic outputs into consumable visual representations.
 ## 4. System Agent
 
 ### Role
+
 Platform-level automation and orchestration.
 
 ### Responsibilities
+
 - Cache invalidation
 - Tile generation
 - Permission enforcement
@@ -101,6 +115,7 @@ Platform-level automation and orchestration.
 - Background processing
 
 ### Permissions
+
 - Read all levels
 - Write only derived artifacts (tiles, caches)
 - ❌ Cannot mutate user-defined definitions
@@ -110,15 +125,18 @@ Platform-level automation and orchestration.
 ## 5. AI Agent (Optional)
 
 ### Role
+
 Assist users without violating data boundaries.
 
 ### Capabilities
-- Suggest MAP definitions
+
+- Suggest layer definitions
 - Generate VIEW styles
 - Explain datasets and maps
 - Detect anomalies
 
 ### Constraints
+
 - Must respect permission boundaries
 - No direct RAW mutation
 - All outputs must be explicit and reviewable

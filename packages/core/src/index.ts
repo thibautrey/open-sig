@@ -1,14 +1,14 @@
 /**
  * @opensig/core - Core domain types and validators
- * 
+ *
  * This package enforces the RAW → MAP → VIEW architecture.
  */
 
 // RAW Layer
 export * from './raw';
 
-// MAP Layer
-export * from './map';
+// LAYER (formerly MAP)
+export * from './layer';
 
 // VIEW Layer
 export * from './view';

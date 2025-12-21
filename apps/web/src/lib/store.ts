@@ -1,27 +1,27 @@
 import { create } from 'zustand';
 import {
   type RawDatasetRecord,
-  type MapDefinitionRecord,
+  type LayerRecord,
   type ViewDefinitionRecord,
   type ProjectRecord,
 } from './db';
 
 // Re-export types for convenience
 export type RawDataset = RawDatasetRecord;
-export type MapDefinition = MapDefinitionRecord;
+export type Layer = LayerRecord;
 export type ViewDefinition = ViewDefinitionRecord;
 export type Project = ProjectRecord;
 
 interface DataStore {
   // Data collections
   rawDatasets: RawDataset[];
-  mapDefinitions: MapDefinition[];
+  layers: Layer[];
   viewDefinitions: ViewDefinition[];
   projects: Project[];
 
   // Selection state
   selectedRawDataset: RawDataset | null;
-  selectedMapDefinition: MapDefinition | null;
+  selectedLayer: Layer | null;
   selectedViewDefinition: ViewDefinition | null;
   selectedProject: Project | null;
 
@@ -31,13 +31,13 @@ interface DataStore {
 
   // Actions - Data setters (called after DB operations)
   setRawDatasets: (datasets: RawDataset[]) => void;
-  setMapDefinitions: (maps: MapDefinition[]) => void;
+  setLayers: (layers: Layer[]) => void;
   setViewDefinitions: (views: ViewDefinition[]) => void;
   setProjects: (projects: Project[]) => void;
 
   // Actions - Selection
   setSelectedRawDataset: (dataset: RawDataset | null) => void;
-  setSelectedMapDefinition: (map: MapDefinition | null) => void;
+  setSelectedLayer: (layer: Layer | null) => void;
   setSelectedViewDefinition: (view: ViewDefinition | null) => void;
   setSelectedProject: (project: Project | null) => void;
 
@@ -50,9 +50,9 @@ interface DataStore {
   updateRawDataset: (id: string, data: Partial<RawDataset>) => void;
   removeRawDataset: (id: string) => void;
 
-  addMapDefinition: (map: MapDefinition) => void;
-  updateMapDefinition: (id: string, data: Partial<MapDefinition>) => void;
-  removeMapDefinition: (id: string) => void;
+  addLayer: (layer: Layer) => void;
+  updateLayer: (id: string, data: Partial<Layer>) => void;
+  removeLayer: (id: string) => void;
 
   addViewDefinition: (view: ViewDefinition) => void;
   updateViewDefinition: (id: string, data: Partial<ViewDefinition>) => void;
@@ -66,11 +66,11 @@ interface DataStore {
 export const useDataStore = create<DataStore>((set) => ({
   // Initial state
   rawDatasets: [],
-  mapDefinitions: [],
+  layers: [],
   viewDefinitions: [],
   projects: [],
   selectedRawDataset: null,
-  selectedMapDefinition: null,
+  selectedLayer: null,
   selectedViewDefinition: null,
   selectedProject: null,
   isLoading: true,
@@ -78,13 +78,13 @@ export const useDataStore = create<DataStore>((set) => ({
 
   // Data setters
   setRawDatasets: (datasets) => set({ rawDatasets: datasets }),
-  setMapDefinitions: (maps) => set({ mapDefinitions: maps }),
+  setLayers: (layers) => set({ layers: layers }),
   setViewDefinitions: (views) => set({ viewDefinitions: views }),
   setProjects: (projects) => set({ projects }),
 
   // Selection setters
   setSelectedRawDataset: (dataset) => set({ selectedRawDataset: dataset }),
-  setSelectedMapDefinition: (map) => set({ selectedMapDefinition: map }),
+  setSelectedLayer: (layer) => set({ selectedLayer: layer }),
   setSelectedViewDefinition: (view) => set({ selectedViewDefinition: view }),
   setSelectedProject: (project) => set({ selectedProject: project }),
 
@@ -104,17 +104,16 @@ export const useDataStore = create<DataStore>((set) => ({
       selectedRawDataset: state.selectedRawDataset?.id === id ? null : state.selectedRawDataset,
     })),
 
-  // Optimistic updates for MAP definitions
-  addMapDefinition: (map) => set((state) => ({ mapDefinitions: [...state.mapDefinitions, map] })),
-  updateMapDefinition: (id, data) =>
+  // Optimistic updates for layers
+  addLayer: (layer) => set((state) => ({ layers: [...state.layers, layer] })),
+  updateLayer: (id, data) =>
     set((state) => ({
-      mapDefinitions: state.mapDefinitions.map((m) => (m.id === id ? { ...m, ...data } : m)),
+      layers: state.layers.map((m) => (m.id === id ? { ...m, ...data } : m)),
     })),
-  removeMapDefinition: (id) =>
+  removeLayer: (id) =>
     set((state) => ({
-      mapDefinitions: state.mapDefinitions.filter((m) => m.id !== id),
-      selectedMapDefinition:
-        state.selectedMapDefinition?.id === id ? null : state.selectedMapDefinition,
+      layers: state.layers.filter((m) => m.id !== id),
+      selectedLayer: state.selectedLayer?.id === id ? null : state.selectedLayer,
     })),
 
   // Optimistic updates for VIEW definitions

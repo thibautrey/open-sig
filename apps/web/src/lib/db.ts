@@ -23,7 +23,7 @@ export interface RawDatasetRecord {
   updatedAt: string;
 }
 
-export interface MapDefinitionRecord {
+export interface LayerRecord {
   id: string;
   name: string;
   inputs: string[]; // RawDataset IDs
@@ -39,7 +39,7 @@ export interface MapDefinitionRecord {
 export interface ViewDefinitionRecord {
   id: string;
   name: string;
-  mapId: string;
+  layerId: string;
   style: Record<string, unknown>;
   uiConfig: Record<string, unknown>;
   visibilityRules?: Record<string, unknown>;
@@ -53,7 +53,7 @@ export interface ProjectRecord {
   name: string;
   description?: string;
   rawDatasetIds: string[]; // IDs of associated raw datasets
-  mapDefinitionIds: string[]; // IDs of associated map definitions
+  layerIds: string[]; // IDs of associated layers
   viewDefinitionIds: string[]; // IDs of associated view definitions
   metadata?: Record<string, unknown>;
   createdAt: string;
@@ -63,7 +63,7 @@ export interface ProjectRecord {
 // Database class with typed tables
 class OpenSigDatabase extends Dexie {
   rawDatasets!: EntityTable<RawDatasetRecord, 'id'>;
-  mapDefinitions!: EntityTable<MapDefinitionRecord, 'id'>;
+  layers!: EntityTable<LayerRecord, 'id'>;
   viewDefinitions!: EntityTable<ViewDefinitionRecord, 'id'>;
   projects!: EntityTable<ProjectRecord, 'id'>;
 
@@ -73,8 +73,8 @@ class OpenSigDatabase extends Dexie {
     this.version(3).stores({
       // Primary key is 'id', indexed fields after comma
       rawDatasets: 'id, name, geometryType, createdAt',
-      mapDefinitions: 'id, name, createdAt',
-      viewDefinitions: 'id, name, mapId, createdAt',
+      layers: 'id, name, createdAt',
+      viewDefinitions: 'id, name, layerId, createdAt',
       projects: 'id, name, createdAt',
     });
   }
@@ -150,60 +150,58 @@ export const rawDatasetService = {
 };
 
 // ============================================
-// MAP Definition Operations
+// Layer Operations
 // ============================================
 
-export const mapDefinitionService = {
-  async getAll(): Promise<MapDefinitionRecord[]> {
-    return db.mapDefinitions.toArray();
+export const layerService = {
+  async getAll(): Promise<LayerRecord[]> {
+    return db.layers.toArray();
   },
 
-  async getById(id: string): Promise<MapDefinitionRecord | undefined> {
-    return db.mapDefinitions.get(id);
+  async getById(id: string): Promise<LayerRecord | undefined> {
+    return db.layers.get(id);
   },
 
-  async getByRawDatasetId(rawId: string): Promise<MapDefinitionRecord[]> {
-    return db.mapDefinitions.filter((map) => map.inputs.includes(rawId)).toArray();
+  async getByRawDatasetId(rawId: string): Promise<LayerRecord[]> {
+    return db.layers.filter((layer) => layer.inputs.includes(rawId)).toArray();
   },
 
-  async create(
-    data: Omit<MapDefinitionRecord, 'id' | 'createdAt' | 'updatedAt'>
-  ): Promise<MapDefinitionRecord> {
-    const record: MapDefinitionRecord = {
+  async create(data: Omit<LayerRecord, 'id' | 'createdAt' | 'updatedAt'>): Promise<LayerRecord> {
+    const record: LayerRecord = {
       ...data,
       id: generateId(),
       createdAt: now(),
       updatedAt: now(),
     };
-    await db.mapDefinitions.add(record);
+    await db.layers.add(record);
     return record;
   },
 
   async update(
     id: string,
-    data: Partial<Omit<MapDefinitionRecord, 'id' | 'createdAt'>>
-  ): Promise<MapDefinitionRecord | undefined> {
-    const existing = await db.mapDefinitions.get(id);
+    data: Partial<Omit<LayerRecord, 'id' | 'createdAt'>>
+  ): Promise<LayerRecord | undefined> {
+    const existing = await db.layers.get(id);
     if (!existing) return undefined;
 
-    const updated: MapDefinitionRecord = {
+    const updated: LayerRecord = {
       ...existing,
       ...data,
       updatedAt: now(),
     };
-    await db.mapDefinitions.put(updated);
+    await db.layers.put(updated);
     return updated;
   },
 
   async delete(id: string): Promise<boolean> {
-    const existing = await db.mapDefinitions.get(id);
+    const existing = await db.layers.get(id);
     if (!existing) return false;
-    await db.mapDefinitions.delete(id);
+    await db.layers.delete(id);
     return true;
   },
 
   async deleteAll(): Promise<void> {
-    await db.mapDefinitions.clear();
+    await db.layers.clear();
   },
 };
 
@@ -220,8 +218,8 @@ export const viewDefinitionService = {
     return db.viewDefinitions.get(id);
   },
 
-  async getByMapId(mapId: string): Promise<ViewDefinitionRecord[]> {
-    return db.viewDefinitions.where('mapId').equals(mapId).toArray();
+  async getByLayerId(layerId: string): Promise<ViewDefinitionRecord[]> {
+    return db.viewDefinitions.where('layerId').equals(layerId).toArray();
   },
 
   async create(
@@ -330,7 +328,7 @@ export const dbUtils = {
   async clearAll(): Promise<void> {
     await Promise.all([
       db.rawDatasets.clear(),
-      db.mapDefinitions.clear(),
+      db.layers.clear(),
       db.viewDefinitions.clear(),
       db.projects.clear(),
     ]);
@@ -341,15 +339,15 @@ export const dbUtils = {
    */
   async exportAll(): Promise<{
     rawDatasets: RawDatasetRecord[];
-    mapDefinitions: MapDefinitionRecord[];
+    layers: LayerRecord[];
     viewDefinitions: ViewDefinitionRecord[];
   }> {
-    const [rawDatasets, mapDefinitions, viewDefinitions] = await Promise.all([
+    const [rawDatasets, layers, viewDefinitions] = await Promise.all([
       db.rawDatasets.toArray(),
-      db.mapDefinitions.toArray(),
+      db.layers.toArray(),
       db.viewDefinitions.toArray(),
     ]);
-    return { rawDatasets, mapDefinitions, viewDefinitions };
+    return { rawDatasets, layers, viewDefinitions };
   },
 
   /**
@@ -357,26 +355,22 @@ export const dbUtils = {
    */
   async importAll(data: {
     rawDatasets?: RawDatasetRecord[];
-    mapDefinitions?: MapDefinitionRecord[];
+    layers?: LayerRecord[];
     viewDefinitions?: ViewDefinitionRecord[];
   }): Promise<void> {
-    await db.transaction(
-      'rw',
-      [db.rawDatasets, db.mapDefinitions, db.viewDefinitions],
-      async () => {
-        if (data.rawDatasets) {
-          await db.rawDatasets.clear();
-          await db.rawDatasets.bulkAdd(data.rawDatasets);
-        }
-        if (data.mapDefinitions) {
-          await db.mapDefinitions.clear();
-          await db.mapDefinitions.bulkAdd(data.mapDefinitions);
-        }
-        if (data.viewDefinitions) {
-          await db.viewDefinitions.clear();
-          await db.viewDefinitions.bulkAdd(data.viewDefinitions);
-        }
+    await db.transaction('rw', [db.rawDatasets, db.layers, db.viewDefinitions], async () => {
+      if (data.rawDatasets) {
+        await db.rawDatasets.clear();
+        await db.rawDatasets.bulkAdd(data.rawDatasets);
       }
-    );
+      if (data.layers) {
+        await db.layers.clear();
+        await db.layers.bulkAdd(data.layers);
+      }
+      if (data.viewDefinitions) {
+        await db.viewDefinitions.clear();
+        await db.viewDefinitions.bulkAdd(data.viewDefinitions);
+      }
+    });
   },
 };

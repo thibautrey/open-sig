@@ -1,4 +1,4 @@
-"use client"
+'use client';
 
 import {
   ChevronDown,
@@ -13,15 +13,15 @@ import {
   MoreHorizontal,
   Plus,
   Search,
-} from "lucide-react"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+} from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from '@/components/ui/dropdown-menu';
 import {
   Sidebar,
   SidebarContent,
@@ -39,79 +39,36 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-} from "@/components/ui/sidebar"
+} from '@/components/ui/sidebar';
 
-import { Badge } from "@/components/ui/badge"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { Badge } from '@/components/ui/badge';
+import { useDataStore } from '@/lib/store';
+import { useMemo } from 'react';
+import { useTranslations } from 'next-intl';
+import { Link, usePathname } from '@/i18n/routing';
 
 // Types pour les couches de données
 interface Layer {
-  id: string
-  name: string
-  type: "raw" | "map" | "view"
-  visible: boolean
-  children?: Layer[]
+  id: string;
+  name: string;
+  type: 'raw' | 'map' | 'view';
+  visible: boolean;
+  children?: Layer[];
 }
 
-// Données de démonstration
-const demoLayers: Layer[] = [
-  {
-    id: "1",
-    name: "Parcelles cadastrales",
-    type: "raw",
-    visible: true,
-  },
-  {
-    id: "2",
-    name: "Réseaux routiers",
-    type: "raw",
-    visible: true,
-  },
-  {
-    id: "3",
-    name: "Zones urbanisées",
-    type: "map",
-    visible: false,
-  },
-]
-
-const demoMaps: Layer[] = [
-  {
-    id: "m1",
-    name: "Plan de ville",
-    type: "map",
-    visible: true,
-  },
-  {
-    id: "m2",
-    name: "Réseau transport",
-    type: "map",
-    visible: false,
-  },
-]
-
-const demoViews: Layer[] = [
-  {
-    id: "v1",
-    name: "Vue publique",
-    type: "view",
-    visible: true,
-  },
-]
-
-function LayerIcon({ type }: { type: "raw" | "map" | "view" }) {
+function LayerIcon({ type }: { type: 'raw' | 'map' | 'view' }) {
   switch (type) {
-    case "raw":
-      return <Database className="h-4 w-4 text-blue-500" />
-    case "map":
-      return <Map className="h-4 w-4 text-green-500" />
-    case "view":
-      return <Eye className="h-4 w-4 text-purple-500" />
+    case 'raw':
+      return <Database className="h-4 w-4 text-blue-500" />;
+    case 'map':
+      return <Map className="h-4 w-4 text-green-500" />;
+    case 'view':
+      return <Eye className="h-4 w-4 text-purple-500" />;
   }
 }
 
 function LayerItem({ layer }: { layer: Layer }) {
+  const t = useTranslations('sidebar');
   return (
     <SidebarMenuItem>
       <SidebarMenuButton className="group/item">
@@ -134,50 +91,88 @@ function LayerItem({ layer }: { layer: Layer }) {
             {layer.visible ? (
               <>
                 <EyeOff className="mr-2 h-4 w-4" />
-                Masquer
+                {t('hide')}
               </>
             ) : (
               <>
                 <Eye className="mr-2 h-4 w-4" />
-                Afficher
+                {t('show')}
               </>
             )}
           </DropdownMenuItem>
-          <DropdownMenuItem>Zoom sur l&apos;étendue</DropdownMenuItem>
-          <DropdownMenuItem>Propriétés</DropdownMenuItem>
+          <DropdownMenuItem>{t('zoomToExtent')}</DropdownMenuItem>
+          <DropdownMenuItem>{t('properties')}</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem className="text-destructive">Supprimer</DropdownMenuItem>
+          <DropdownMenuItem className="text-destructive">{t('delete')}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </SidebarMenuItem>
-  )
+  );
 }
 
 export function AppSidebar() {
-  const pathname = usePathname()
+  const t = useTranslations('sidebar');
+  const tMenu = useTranslations('menu');
+  const pathname = usePathname();
+  const { selectedProject, rawDatasets, layers, viewDefinitions } = useDataStore();
+
+  // Filtrer les données selon le projet sélectionné
+  const projectRawDatasets = useMemo(() => {
+    if (!selectedProject) return [];
+    return rawDatasets.filter((raw) => selectedProject.rawDatasetIds.includes(raw.id));
+  }, [selectedProject, rawDatasets]);
+
+  const projectLayers = useMemo(() => {
+    if (!selectedProject) return [];
+    return layers.filter((layer) => selectedProject.layerIds.includes(layer.id));
+  }, [selectedProject, layers]);
+
+  const projectViewDefinitions = useMemo(() => {
+    if (!selectedProject) return [];
+    return viewDefinitions.filter((view) => selectedProject.viewDefinitionIds.includes(view.id));
+  }, [selectedProject, viewDefinitions]);
+
+  // Convertir les données en format Layer pour l'affichage
+  const rawLayers: Layer[] = useMemo(
+    () =>
+      projectRawDatasets.map((raw) => ({
+        id: raw.id,
+        name: raw.name,
+        type: 'raw' as const,
+        visible: true,
+      })),
+    [projectRawDatasets]
+  );
+
+  const mapLayers: Layer[] = useMemo(
+    () =>
+      projectLayers.map((layer) => ({
+        id: layer.id,
+        name: layer.name,
+        type: 'map' as const,
+        visible: true,
+      })),
+    [projectLayers]
+  );
+
+  const viewLayers: Layer[] = useMemo(
+    () =>
+      projectViewDefinitions.map((view) => ({
+        id: view.id,
+        name: view.name,
+        type: 'view' as const,
+        visible: true,
+      })),
+    [projectViewDefinitions]
+  );
 
   return (
     <Sidebar variant="sidebar" collapsible="icon">
       <SidebarHeader className="border-b">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
-              <Link href="/">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <Layers className="size-4" />
-                </div>
-                <div className="flex flex-col gap-0.5 leading-none">
-                  <span className="font-semibold">opensig</span>
-                  <span className="text-xs text-muted-foreground">RAW → MAP → VIEW</span>
-                </div>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
         <div className="px-2 pb-2">
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <SidebarInput placeholder="Rechercher..." className="pl-8" />
+            <SidebarInput placeholder={t('search')} className="pl-8" />
           </div>
         </div>
       </SidebarHeader>
@@ -189,9 +184,9 @@ export function AppSidebar() {
             <SidebarGroupLabel asChild>
               <CollapsibleTrigger className="flex w-full items-center">
                 <Database className="mr-2 h-4 w-4 text-blue-500" />
-                RAW Datasets
+                {tMenu('rawDatasets')}
                 <Badge variant="secondary" className="ml-auto mr-2 h-5 px-1.5 text-xs">
-                  {demoLayers.length}
+                  {rawLayers.length}
                 </Badge>
                 <ChevronRight className="h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
               </CollapsibleTrigger>
@@ -199,30 +194,34 @@ export function AppSidebar() {
             <SidebarGroupAction asChild>
               <Link href="/raw">
                 <Plus className="h-4 w-4" />
-                <span className="sr-only">Ajouter dataset</span>
+                <span className="sr-only">{t('addDataset')}</span>
               </Link>
             </SidebarGroupAction>
             <CollapsibleContent>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {demoLayers.map((layer) => (
-                    <LayerItem key={layer.id} layer={layer} />
-                  ))}
+                  {rawLayers.length === 0 ? (
+                    <div className="px-3 py-2 text-xs text-muted-foreground">
+                      {selectedProject ? t('noItems') : 'Sélectionnez un projet'}
+                    </div>
+                  ) : (
+                    rawLayers.map((layer) => <LayerItem key={layer.id} layer={layer} />)
+                  )}
                 </SidebarMenu>
               </SidebarGroupContent>
             </CollapsibleContent>
           </SidebarGroup>
         </Collapsible>
 
-        {/* MAP Definitions */}
+        {/* Layers */}
         <Collapsible defaultOpen className="group/collapsible">
           <SidebarGroup>
             <SidebarGroupLabel asChild>
               <CollapsibleTrigger className="flex w-full items-center">
                 <Map className="mr-2 h-4 w-4 text-green-500" />
-                MAP Definitions
+                {tMenu('layers')}
                 <Badge variant="secondary" className="ml-auto mr-2 h-5 px-1.5 text-xs">
-                  {demoMaps.length}
+                  {mapLayers.length}
                 </Badge>
                 <ChevronRight className="h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
               </CollapsibleTrigger>
@@ -236,9 +235,13 @@ export function AppSidebar() {
             <CollapsibleContent>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {demoMaps.map((layer) => (
-                    <LayerItem key={layer.id} layer={layer} />
-                  ))}
+                  {mapLayers.length === 0 ? (
+                    <div className="px-3 py-2 text-xs text-muted-foreground">
+                      {selectedProject ? t('noItems') : 'Sélectionnez un projet'}
+                    </div>
+                  ) : (
+                    mapLayers.map((layer) => <LayerItem key={layer.id} layer={layer} />)
+                  )}
                 </SidebarMenu>
               </SidebarGroupContent>
             </CollapsibleContent>
@@ -251,9 +254,9 @@ export function AppSidebar() {
             <SidebarGroupLabel asChild>
               <CollapsibleTrigger className="flex w-full items-center">
                 <Eye className="mr-2 h-4 w-4 text-purple-500" />
-                VIEW Visualizations
+                {tMenu('viewVisualizations')}
                 <Badge variant="secondary" className="ml-auto mr-2 h-5 px-1.5 text-xs">
-                  {demoViews.length}
+                  {viewLayers.length}
                 </Badge>
                 <ChevronRight className="h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
               </CollapsibleTrigger>
@@ -267,9 +270,13 @@ export function AppSidebar() {
             <CollapsibleContent>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {demoViews.map((layer) => (
-                    <LayerItem key={layer.id} layer={layer} />
-                  ))}
+                  {viewLayers.length === 0 ? (
+                    <div className="px-3 py-2 text-xs text-muted-foreground">
+                      {selectedProject ? t('noItems') : 'Sélectionnez un projet'}
+                    </div>
+                  ) : (
+                    viewLayers.map((layer) => <LayerItem key={layer.id} layer={layer} />)
+                  )}
                 </SidebarMenu>
               </SidebarGroupContent>
             </CollapsibleContent>
@@ -281,13 +288,11 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="sm">
-              <span className="text-xs text-muted-foreground">
-                © 2025 opensig
-              </span>
+              <span className="text-xs text-muted-foreground">© 2025 opensig</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
-  )
+  );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Plus, Edit2, Trash2, X, FolderOpen, Map, Database, Eye, Sparkles } from 'lucide-react';
 import {
   Dialog,
@@ -52,6 +53,7 @@ export function ProjectsManagerModal({
   const { data: projects, isLoading } = useProjects();
   const { create, update, remove } = useProjectActions();
   const { selectedProject, setSelectedProject } = useDataStore();
+  const router = useRouter();
 
   // Contrôle du modal
   const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
@@ -72,8 +74,16 @@ export function ProjectsManagerModal({
     }
   };
 
-  const handleEditProject = (project: Project) => {
+  const handleSelectProject = (project: Project) => {
     setSelectedProject(project);
+    if (onProjectSelect) {
+      onProjectSelect(project);
+    }
+    handleOpenChange(false);
+    router.push('/view');
+  };
+
+  const handleEditProject = (project: Project) => {
     setEditingId(project.id);
     setFormData({
       name: project.name,
@@ -82,9 +92,6 @@ export function ProjectsManagerModal({
     setSubmitError(null);
     setSubmitSuccess(false);
     setShowForm(true);
-    if (onProjectSelect) {
-      onProjectSelect(project);
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -110,7 +117,7 @@ export function ProjectsManagerModal({
           name: formData.name.trim(),
           description: formData.description.trim() || undefined,
           rawDatasetIds: [],
-          mapDefinitionIds: [],
+          layerIds: [],
           viewDefinitionIds: [],
         });
       }
@@ -154,206 +161,184 @@ export function ProjectsManagerModal({
         )}
       </DialogTrigger>
       <DialogContent className="max-w-4xl max-h-[85vh] p-0 gap-0">
-        {/* Header avec gradient */}
-        <div className="relative bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-6 py-6 rounded-t-lg">
-          <div className="absolute inset-0 bg-grid-pattern opacity-10"></div>
-          <DialogHeader className="relative">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-white/10 rounded-lg backdrop-blur-sm">
-                <Sparkles className="h-6 w-6" />
-              </div>
+        {/* Header sobre */}
+        <div className="px-6 py-5 border-b bg-white">
+          <DialogHeader>
+            <div className="flex items-center justify-between">
               <div>
-                <DialogTitle className="text-2xl font-bold text-white">
+                <DialogTitle className="text-xl font-semibold text-gray-900">
                   Gestionnaire de projets
                 </DialogTitle>
-                <DialogDescription className="text-blue-100 mt-1">
-                  Créez et organisez vos projets géospatiaux en toute simplicité
+                <DialogDescription className="text-gray-500 mt-1">
+                  Créez et organisez vos projets géospatiaux
                 </DialogDescription>
               </div>
+              {!showForm && (
+                <Button onClick={() => setShowForm(true)} className="gap-2">
+                  <Plus className="h-4 w-4" />
+                  Nouveau projet
+                </Button>
+              )}
             </div>
           </DialogHeader>
         </div>
 
         <div className="p-6 space-y-6 overflow-y-auto max-h-[calc(85vh-180px)]">
-          {/* Formulaire avec design moderne */}
-          <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-6 shadow-sm border border-gray-200">
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center">
-                <Plus className="h-4 w-4 text-white" />
-              </div>
-              {editingId ? 'Modifier le projet' : 'Nouveau projet'}
-            </h3>
-            
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="project-name" className="text-sm font-medium flex items-center gap-2">
-                    Nom du projet <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="project-name"
-                    placeholder="Ex: Analyse urbaine 2024"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    disabled={isSubmitting}
-                    className="bg-white"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="project-description" className="text-sm font-medium">
-                    Description
-                  </Label>
-                  <Input
-                    id="project-description"
-                    placeholder="Description du projet (optionnel)"
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    disabled={isSubmitting}
-                    className="bg-white"
-                  />
-                </div>
-              </div>
-
-              {submitError && (
-                <div className="flex items-center gap-2 text-sm text-red-700 bg-red-50 border border-red-200 p-3 rounded-lg">
-                  <AlertCircle className="h-4 w-4 flex-shrink-0" />
-                  <span>{submitError}</span>
-                </div>
-              )}
-
-              {submitSuccess && (
-                <div className="flex items-center gap-2 text-sm text-green-700 bg-green-50 border border-green-200 p-3 rounded-lg">
-                  <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
-                  <span>{editingId ? 'Projet mis à jour avec succès !' : 'Projet créé avec succès !'}</span>
-                </div>
-              )}
-
-              <div className="flex gap-3 pt-2">
-                <Button
-                  type="submit"
-                  disabled={isSubmitting || !formData.name.trim()}
-                  className="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      {editingId ? 'Mise à jour...' : 'Création...'}
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="h-4 w-4 mr-2" />
-                      {editingId ? 'Mettre à jour le projet' : 'Créer le projet'}
-                    </>
-                  )}
+          {/* Formulaire conditionnel */}
+          {showForm && (
+            <div className="bg-gray-50 rounded-lg p-5 border border-gray-200">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-base font-semibold text-gray-900">
+                  {editingId ? 'Modifier le projet' : 'Nouveau projet'}
+                </h3>
+                <Button variant="ghost" size="sm" onClick={resetForm} disabled={isSubmitting}>
+                  <X className="h-4 w-4" />
                 </Button>
-                {editingId && (
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    onClick={resetForm} 
-                    disabled={isSubmitting}
-                    className="px-6"
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="project-name" className="text-sm font-medium">
+                      Nom du projet <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="project-name"
+                      placeholder="Ex: Analyse urbaine 2024"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      disabled={isSubmitting}
+                      className="bg-white"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="project-description" className="text-sm font-medium">
+                      Description
+                    </Label>
+                    <Input
+                      id="project-description"
+                      placeholder="Description du projet (optionnel)"
+                      value={formData.description}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      disabled={isSubmitting}
+                      className="bg-white"
+                    />
+                  </div>
+                </div>
+
+                {submitError && (
+                  <div className="flex items-center gap-2 text-sm text-red-700 bg-red-50 border border-red-200 p-3 rounded-md">
+                    <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
+
+                {submitSuccess && (
+                  <div className="flex items-center gap-2 text-sm text-green-700 bg-green-50 border border-green-200 p-3 rounded-md">
+                    <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
+                    <span>{editingId ? 'Projet mis à jour' : 'Projet créé'}</span>
+                  </div>
+                )}
+
+                <div className="flex gap-3 pt-2">
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting || !formData.name.trim()}
+                    className="flex-1"
                   >
-                    <X className="h-4 w-4 mr-2" />
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        {editingId ? 'Mise à jour...' : 'Création...'}
+                      </>
+                    ) : (
+                      <>{editingId ? 'Mettre à jour' : 'Créer'}</>
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={resetForm}
+                    disabled={isSubmitting}
+                  >
                     Annuler
                   </Button>
-                )}
-              </div>
-            </form>
-          </div>
+                </div>
+              </form>
+            </div>
+          )}
 
-          {/* Liste des projets avec design amélioré */}
+          {/* Liste des projets */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold flex items-center gap-2">
-                <FolderOpen className="h-5 w-5 text-blue-600" />
-                Mes projets
-                <span className="text-sm font-normal text-gray-500">
-                  ({projects?.length || 0})
-                </span>
+              <h3 className="text-sm font-medium text-gray-700">
+                {projects?.length || 0} projet{(projects?.length || 0) > 1 ? 's' : ''}
               </h3>
             </div>
 
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-16 text-gray-500 bg-gray-50 rounded-xl border-2 border-dashed">
-                <Loader2 className="h-8 w-8 mb-3 animate-spin text-blue-600" />
-                <p className="text-sm">Chargement des projets...</p>
+              <div className="flex flex-col items-center justify-center py-16 text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
+                <Loader2 className="h-6 w-6 mb-3 animate-spin text-gray-400" />
+                <p className="text-sm">Chargement...</p>
               </div>
             ) : projects && projects.length > 0 ? (
               <ScrollArea className="h-80 pr-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {projects.map((project) => (
                     <div
                       key={project.id}
-                      className={`group relative overflow-hidden rounded-xl border-2 transition-all duration-200 ${
+                      className={`group relative rounded-lg border transition-all ${
                         selectedProject?.id === project.id
-                          ? 'bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-400 shadow-lg shadow-blue-100'
-                          : 'bg-white border-gray-200 hover:border-gray-300 hover:shadow-md'
+                          ? 'bg-gray-50 border-gray-300 shadow-sm'
+                          : 'bg-white border-gray-200 hover:border-gray-300 hover:shadow-sm'
                       }`}
                     >
-                      {/* Badge projet actif */}
                       {selectedProject?.id === project.id && (
-                        <div className="absolute top-0 right-0 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-semibold px-3 py-1 rounded-bl-lg">
-                          <CheckCircle2 className="h-3 w-3 inline mr-1" />
-                          Actif
+                        <div className="absolute top-3 right-3">
+                          <div className="bg-gray-900 text-white text-xs font-medium px-2 py-1 rounded">
+                            Actif
+                          </div>
                         </div>
                       )}
 
                       <div
-                        className="p-5 cursor-pointer"
-                        onClick={() => handleEditProject(project)}
+                        className="p-4 cursor-pointer"
+                        onClick={() => handleSelectProject(project)}
                       >
                         <div className="flex items-start gap-3 mb-3">
-                          <div className={`p-2 rounded-lg ${
-                            selectedProject?.id === project.id
-                              ? 'bg-blue-100'
-                              : 'bg-gray-100 group-hover:bg-gray-200'
-                          }`}>
-                            <FolderOpen className={`h-5 w-5 ${
-                              selectedProject?.id === project.id
-                                ? 'text-blue-600'
-                                : 'text-gray-600'
-                            }`} />
+                          <div className="p-2 rounded-md bg-gray-100">
+                            <FolderOpen className="h-4 w-4 text-gray-600" />
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <h4 className={`font-semibold text-base mb-1 truncate ${
-                              selectedProject?.id === project.id
-                                ? 'text-blue-900'
-                                : 'text-gray-900'
-                            }`}>
+                          <div className="flex-1 min-w-0 pr-16">
+                            <h4 className="font-medium text-sm text-gray-900 truncate mb-1">
                               {project.name}
                             </h4>
                             {project.description && (
-                              <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed">
+                              <p className="text-sm text-gray-500 line-clamp-2">
                                 {project.description}
                               </p>
                             )}
                           </div>
                         </div>
 
-                        {/* Statistiques avec icônes */}
-                        <div className="flex gap-4 text-xs">
-                          <div className="flex items-center gap-1.5 text-gray-600">
-                            <Database className="h-3.5 w-3.5" />
-                            <span className="font-medium">{project.rawDatasetIds?.length || 0}</span>
-                            <span className="text-gray-400">datasets</span>
+                        <div className="flex gap-4 text-xs text-gray-500">
+                          <div className="flex items-center gap-1">
+                            <Database className="h-3 w-3" />
+                            <span>{project.rawDatasetIds?.length || 0}</span>
                           </div>
-                          <div className="flex items-center gap-1.5 text-gray-600">
-                            <Map className="h-3.5 w-3.5" />
-                            <span className="font-medium">{project.mapDefinitionIds?.length || 0}</span>
-                            <span className="text-gray-400">maps</span>
+                          <div className="flex items-center gap-1">
+                            <Map className="h-3 w-3" />
+                            <span>{project.layerIds?.length || 0}</span>
                           </div>
-                          <div className="flex items-center gap-1.5 text-gray-600">
-                            <Eye className="h-3.5 w-3.5" />
-                            <span className="font-medium">{project.viewDefinitionIds?.length || 0}</span>
-                            <span className="text-gray-400">views</span>
+                          <div className="flex items-center gap-1">
+                            <Eye className="h-3 w-3" />
+                            <span>{project.viewDefinitionIds?.length || 0}</span>
                           </div>
                         </div>
                       </div>
 
-                      {/* Actions */}
-                      <div className="flex gap-2 p-3 pt-0">
+                      <div className="flex gap-2 px-4 pb-3 pt-0 border-t border-gray-100">
                         <Button
                           size="sm"
                           variant="ghost"
@@ -362,9 +347,9 @@ export function ProjectsManagerModal({
                             handleEditProject(project);
                           }}
                           disabled={isSubmitting}
-                          className="flex-1 hover:bg-blue-100 hover:text-blue-700"
+                          className="flex-1 text-xs h-8"
                         >
-                          <Edit2 className="h-3.5 w-3.5 mr-1.5" />
+                          <Edit2 className="h-3 w-3 mr-1.5" />
                           Modifier
                         </Button>
                         <Button
@@ -375,9 +360,9 @@ export function ProjectsManagerModal({
                             handleDeleteProject(project.id);
                           }}
                           disabled={isSubmitting}
-                          className="flex-1 hover:bg-red-100 hover:text-red-700"
+                          className="flex-1 text-xs h-8 text-red-600 hover:text-red-700 hover:bg-red-50"
                         >
-                          <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                          <Trash2 className="h-3 w-3 mr-1.5" />
                           Supprimer
                         </Button>
                       </div>
@@ -386,23 +371,19 @@ export function ProjectsManagerModal({
                 </div>
               </ScrollArea>
             ) : (
-              <div className="flex flex-col items-center justify-center py-16 text-gray-500 bg-gray-50 rounded-xl border-2 border-dashed">
-                <div className="p-4 bg-gray-100 rounded-full mb-4">
-                  <FolderOpen className="h-8 w-8 text-gray-400" />
+              <div className="flex flex-col items-center justify-center py-16 text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="p-3 bg-gray-100 rounded-lg mb-3">
+                  <FolderOpen className="h-6 w-6 text-gray-400" />
                 </div>
-                <p className="text-base font-medium text-gray-700 mb-1">Aucun projet</p>
-                <p className="text-sm text-gray-500">Créez votre premier projet pour commencer</p>
+                <p className="text-sm font-medium text-gray-700 mb-1">Aucun projet</p>
+                <p className="text-xs text-gray-500">Créez votre premier projet</p>
               </div>
             )}
           </div>
         </div>
 
-        <DialogFooter className="px-6 py-4 bg-gray-50 border-t rounded-b-lg">
-          <Button 
-            variant="outline" 
-            onClick={() => handleOpenChange(false)}
-            className="px-6"
-          >
+        <DialogFooter className="px-6 py-4 bg-gray-50 border-t">
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Fermer
           </Button>
         </DialogFooter>

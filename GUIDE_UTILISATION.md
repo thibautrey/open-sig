@@ -60,6 +60,7 @@ const { create, update, remove } = useProjectActions()
 if (isLoading) return <div>Chargement...</div>
 
 return (
+
 <div>
 {projects?.map((project) => (
 <div key={project.id}>
@@ -108,6 +109,7 @@ console.error('Erreur:', error)
 }
 
 return (
+
 <form onSubmit={handleSubmit}>
 <input
 value={name}
@@ -153,6 +155,7 @@ mapDefinitionIds: [...(project.mapDefinitionIds || []), mapId],
 }
 
 return (
+
 <div>
 <h2>{project?.name}</h2>
 <button onClick={() => handleAddDataset('dataset-123')}> + Ajouter Dataset
@@ -174,7 +177,7 @@ id: string // UUID généré automatiquement
 name: string // Nom requis
 description?: string // Description optionnelle
 rawDatasetIds: string[] // Références aux datasets
-mapDefinitionIds: string[] // Références aux cartes
+layerIds: string[] // Références aux layers
 viewDefinitionIds: string[] // Références aux vues
 metadata?: Record<string, unknown> // Données personnalisées
 createdAt: string // ISO 8601 timestamp
@@ -196,6 +199,7 @@ export default function PageProjects() {
 const { data: projects, isLoading } = useProjects()
 
 return (
+
 <div className="p-6 space-y-6">
 <header>
 <h1 className="text-3xl font-bold">Mes projets</h1>

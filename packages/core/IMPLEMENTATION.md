@@ -5,7 +5,7 @@
 All tasks from **F-1.1 Shared Domain Package (`@opensig/core`)** have been implemented:
 
 1. ✅ Define RawDataset type
-2. ✅ Define MapDefinition type
+2. ✅ Define LayerDefinition type
 3. ✅ Define ViewDefinition type
 4. ✅ Define dependency graph rules
 5. ✅ Add runtime validators (Zod)
@@ -16,7 +16,7 @@ All tasks from **F-1.1 Shared Domain Package (`@opensig/core`)** have been imple
 packages/core/
 ├── src/
 │   ├── raw.ts              # RAW layer types & validators
-│   ├── map.ts              # MAP layer types & validators
+│   ├── layer.ts            # LAYER types & validators
 │   ├── view.ts             # VIEW layer types & validators
 │   ├── dependencies.ts     # Dependency graph validation
 │   ├── index.ts            # Main exports
@@ -30,6 +30,7 @@ packages/core/
 ## 🏗️ Architecture Implementation
 
 ### RAW Layer (`raw.ts`)
+
 - **RawDataset** type with full schema
 - Versioning system (parent-child relationships)
 - Provenance tracking (source, creator, checksum)
@@ -38,15 +39,17 @@ packages/core/
 - Lifecycle management (active, deprecated, archived)
 - Helper functions: `createRawDataset()`, `createDatasetVersion()`
 
-### MAP Layer (`map.ts`)
-- **MapDefinition** type with SQL-based queries
+### LAYER (`layer.ts`)
+
+- **LayerDefinition** type with SQL-based queries
 - Input binding to RAW datasets
 - Materialization strategies (manual, on-input, scheduled)
 - Output schema definition
 - **Validation**: Prevents style/UI keywords in queries (enforces separation)
-- Helper functions: `createMapDefinition()`, `validateMapDefinition()`
+- Helper functions: `createLayerDefinition()`, `validateLayerDefinition()`
 
 ### VIEW Layer (`view.ts`)
+
 - **ViewDefinition** type with MapLibre-compatible styles
 - Map source binding (cannot access RAW directly)
 - Layer configuration (paint, layout, filters)
@@ -57,6 +60,7 @@ packages/core/
 - Helper functions: `createViewDefinition()`, `validateViewDefinition()`
 
 ### Dependency Management (`dependencies.ts`)
+
 - Dependency graph builder
 - Cycle detection
 - Hierarchy validation (RAW → MAP → VIEW)
@@ -67,7 +71,7 @@ packages/core/
 
 1. **Immutability**: RAW datasets are append-only
 2. **Unidirectional Flow**: RAW → MAP → VIEW (no backward dependencies)
-3. **Separation of Concerns**: 
+3. **Separation of Concerns**:
    - Style keywords forbidden in MAP layer
    - VIEW cannot access RAW directly
 4. **Type Safety**: Runtime validation with Zod schemas
@@ -76,6 +80,7 @@ packages/core/
 ## ✅ Test Coverage
 
 All 7 tests passing:
+
 - ✓ RawDataset creation
 - ✓ MapDefinition creation
 - ✓ Rejection of style keywords in MAP
@@ -89,34 +94,34 @@ All 7 tests passing:
 Following the task board, potential next tasks include:
 
 ### EPIC 0 – Foundations
+
 - Setup linting & formatting
 - Define commit & branch conventions
 - Create ADR template
 
 ### EPIC 1 – Versioning
+
 - Dataset versioning strategy implementation
 - Map reproducibility rules
 - Lineage metadata
 - Audit trail model
 
 ### EPIC 2 – RAW Layer
+
 - PostgreSQL + PostGIS setup
 - Data ingestion (GeoJSON, Shapefile, CSV)
 - Spatial indexing
 
-### EPIC 3 – MAP Layer
-- MAP Definition Engine implementation
+### EPIC 3 – LAYER
+
+- Layer Engine implementation
 - DSL design (optional)
 - Materialization system
 
 ## 📚 Usage Example
 
 ```typescript
-import { 
-  createRawDataset, 
-  createMapDefinition, 
-  createViewDefinition 
-} from '@opensig/core';
+import { createRawDataset, createLayerDefinition, createViewDefinition } from '@opensig/core';
 
 // 1. Create a RAW dataset
 const roads = createRawDataset({
@@ -134,11 +139,11 @@ const roads = createRawDataset({
   featureCount: 5000,
 });
 
-// 2. Create a MAP that filters highways
-const highways = createMapDefinition({
+// 2. Create a layer that filters highways
+const highways = createLayerDefinition({
   metadata: { name: 'Highways Only' },
   inputs: [{ alias: 'roads', datasetId: roads.id }],
-  query: { sql: 'SELECT * FROM roads WHERE road_type = \'highway\'' },
+  query: { sql: "SELECT * FROM roads WHERE road_type = 'highway'" },
   output: {
     geometryType: 'LineString',
     fields: [{ name: 'road_type', type: 'string' }],
@@ -151,12 +156,14 @@ const highways = createMapDefinition({
 const mapView = createViewDefinition({
   metadata: { name: 'Highway Map' },
   sources: [{ alias: 'highways', mapId: highways.id, type: 'vector' }],
-  layers: [{
-    id: 'highway-lines',
-    sourceAlias: 'highways',
-    type: 'line',
-    paint: { 'line-color': '#FF0000', 'line-width': 4 },
-  }],
+  layers: [
+    {
+      id: 'highway-lines',
+      sourceAlias: 'highways',
+      type: 'line',
+      paint: { 'line-color': '#FF0000', 'line-width': 4 },
+    },
+  ],
   createdBy: 'user-123',
 });
 ```

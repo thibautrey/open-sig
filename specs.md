@@ -9,7 +9,7 @@ This document defines the core technical and conceptual specifications of the At
 Atlas operates on three primary entities:
 
 1. RawDataset
-2. MapDefinition
+2. LayerDefinition
 3. ViewDefinition
 
 These entities form a strict dependency chain.
@@ -21,9 +21,11 @@ RawDataset → MapDefinition → ViewDefinition
 ## 2. RawDataset Specification
 
 ### Definition
+
 A RawDataset represents an immutable geospatial data source.
 
 ### Properties
+
 - id (UUID)
 - name
 - geometryType (Point, LineString, Polygon, Raster)
@@ -35,6 +37,7 @@ A RawDataset represents an immutable geospatial data source.
 - createdAt
 
 ### Constraints
+
 - Immutable once published
 - Versioned updates only
 - No styling or filtering metadata allowed
@@ -44,9 +47,11 @@ A RawDataset represents an immutable geospatial data source.
 ## 3. MapDefinition Specification
 
 ### Definition
+
 A MapDefinition describes a cartographic transformation based on one or more RawDatasets.
 
 ### Properties
+
 - id
 - name
 - inputs: RawDataset[]
@@ -57,6 +62,7 @@ A MapDefinition describes a cartographic transformation based on one or more Raw
 - cachePolicy
 
 ### Constraints
+
 - Read-only access to RawDatasets
 - No visual attributes
 - Deterministic output
@@ -66,9 +72,11 @@ A MapDefinition describes a cartographic transformation based on one or more Raw
 ## 4. ViewDefinition Specification
 
 ### Definition
+
 A ViewDefinition defines how a MapDefinition is visually rendered and shared.
 
 ### Properties
+
 - id
 - name
 - mapId
@@ -79,6 +87,7 @@ A ViewDefinition defines how a MapDefinition is visually rendered and shared.
 - exportOptions
 
 ### Constraints
+
 - Must reference exactly one MapDefinition
 - No access to RawDatasets
 - No data transformations
@@ -89,11 +98,11 @@ A ViewDefinition defines how a MapDefinition is visually rendered and shared.
 
 Permissions are scoped per level:
 
-| Level | Read | Write |
-|-----|------|-------|
-| RAW | ✔ | Limited |
-| MAP | ✔ | ✔ |
-| VIEW | ✔ | ✔ |
+| Level | Read | Write   |
+| ----- | ---- | ------- |
+| RAW   | ✔    | Limited |
+| MAP   | ✔    | ✔       |
+| VIEW  | ✔    | ✔       |
 
 Cross-level write access is forbidden.
 
@@ -108,7 +117,6 @@ Validation & indexing
 MAP materialization (SQL / tiles)
 ↓
 VIEW rendering (client-side)
-
 
 ---
 

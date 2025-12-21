@@ -20,7 +20,7 @@ This package defines the fundamental data structures for opensig's three-layer a
 ## Exports
 
 - `RawDataset`: Schema for raw geospatial data storage
-- `MapDefinition`: Schema for cartographic transformations
+- `LayerDefinition`: Schema for cartographic transformations
 - `ViewDefinition`: Schema for visual presentation
 - Validators for all types
 

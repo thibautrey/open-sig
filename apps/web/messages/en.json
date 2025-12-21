@@ -1,0 +1,169 @@
+{
+  "common": {
+    "search": "Search...",
+    "add": "Add",
+    "save": "Save",
+    "export": "Export",
+    "share": "Share",
+    "delete": "Delete",
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "edit": "Edit",
+    "create": "Create",
+    "import": "Import",
+    "properties": "Properties",
+    "settings": "Settings",
+    "help": "Help",
+    "loading": "Loading..."
+  },
+  "header": {
+    "title": "opensig",
+    "file": "File",
+    "data": "Data",
+    "analysis": "Analysis",
+    "help": "Help",
+    "newProject": "New project",
+    "openProject": "Open project",
+    "save": "Save",
+    "export": "Export",
+    "share": "Share",
+    "documentation": "Documentation",
+    "shortcuts": "Keyboard shortcuts",
+    "about": "About opensig"
+  },
+  "menu": {
+    "rawDatasets": "RAW Datasets",
+    "importDataset": "Import dataset",
+    "manageSources": "Manage sources",
+    "layers": "Layers",
+    "createMap": "Create map",
+    "queryEditor": "Query editor",
+    "viewVisualizations": "VIEW Visualizations",
+    "createView": "Create view",
+    "styleEditor": "Style editor",
+    "spatialAnalysis": "Spatial analysis",
+    "geoprocessing": "Geoprocessing",
+    "statistics": "Statistics",
+    "dataValidation": "Data validation"
+  },
+  "sidebar": {
+    "search": "Search...",
+    "addDataset": "Add dataset",
+    "rawDatasets": "RAW Datasets",
+    "layers": "Layers",
+    "views": "Views",
+    "noItems": "No items",
+    "hide": "Hide",
+    "show": "Show",
+    "zoomToExtent": "Zoom to extent",
+    "properties": "Properties",
+    "delete": "Delete"
+  },
+  "propertiesPanel": {
+    "title": "Properties",
+    "info": "Info",
+    "layers": "Layers",
+    "settings": "Settings",
+    "selectedElement": "Selected element",
+    "noSelection": "No element selected",
+    "cursorPosition": "Cursor position",
+    "lat": "Lat:",
+    "lng": "Lng:",
+    "scale": "Scale",
+    "coordinateSystem": "Coordinate system",
+    "layerOrder": "Layer order",
+    "dragToReorder": "Drag and drop to reorder layers",
+    "basemap": "Basemap",
+    "projection": "Projection",
+    "units": "Units",
+    "meters": "Meters",
+    "kilometers": "Kilometers",
+    "feet": "Feet",
+    "miles": "Miles"
+  },
+  "import": {
+    "title": "Import dataset",
+    "description": "Import a GeoJSON file into the RAW layer",
+    "datasetName": "Dataset name",
+    "namePlaceholder": "My dataset",
+    "coordinateSystem": "Coordinate system",
+    "selectCRS": "Select a CRS",
+    "file": "File",
+    "dropzone": "Drag and drop a GeoJSON file here, or click to select",
+    "selectFile": "Select file",
+    "changeFile": "Change file",
+    "parsing": "Parsing...",
+    "parseSuccess": "File parsed successfully",
+    "parseError": "Error parsing file",
+    "geometryType": "Geometry type",
+    "featureCount": "Feature count",
+    "fields": "Fields",
+    "bounds": "Bounds",
+    "import": "Import",
+    "importing": "Importing...",
+    "errorRequired": "Please fill in all required fields",
+    "errorParse": "Please select a valid file",
+    "invalidGeoJSON": "Invalid GeoJSON format",
+    "success": "Dataset imported successfully"
+  },
+  "projects": {
+    "title": "Project Manager",
+    "description": "Create and manage your opensig projects",
+    "myProjects": "My projects",
+    "newProject": "New project",
+    "projectName": "Project name",
+    "namePlaceholder": "My new project",
+    "projectDescription": "Description",
+    "descriptionPlaceholder": "Project description...",
+    "create": "Create project",
+    "creating": "Creating...",
+    "openProject": "Open project",
+    "deleteProject": "Delete project",
+    "noProjects": "No projects",
+    "getStarted": "Create your first project to get started",
+    "layers": "layers",
+    "datasets": "datasets",
+    "views": "views"
+  },
+  "mapViewer": {
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetView": "Reset view",
+    "fullscreen": "Fullscreen"
+  },
+  "basemap": {
+    "openStreetMap": "OpenStreetMap",
+    "satellite": "Satellite",
+    "terrain": "Terrain",
+    "dark": "Dark"
+  },
+  "crs": {
+    "webMercator": "Web Mercator (EPSG:3857)",
+    "wgs84": "WGS 84 (EPSG:4326)",
+    "lambert93": "Lambert 93 (EPSG:2154)"
+  },
+  "statusBar": {
+    "coordinates": "Coordinates",
+    "scale": "Scale",
+    "crs": "CRS"
+  },
+  "page": {
+    "home": {
+      "title": "Welcome to opensig",
+      "subtitle": "Geospatial platform with strict RAW/MAP/VIEW separation"
+    },
+    "raw": {
+      "title": "RAW Datasets",
+      "description": "Manage your raw geospatial data"
+    },
+    "map": {
+      "title": "Cartography",
+      "description": "Create and edit your maps"
+    },
+    "view": {
+      "title": "Visualizations",
+      "description": "Create visualization views"
+    }
+  }
+}

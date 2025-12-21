@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
 /**
- * MAP LAYER – Cartographic Logic & Transformations
- * 
- * MapDefinition defines how RAW datasets are queried, transformed,
- * and composed into cartographic outputs. Maps are deterministic and
+ * LAYER – Cartographic Logic & Transformations
+ *
+ * LayerDefinition defines how RAW datasets are queried, transformed,
+ * and composed into cartographic outputs. Layers are deterministic and
  * reproducible—same inputs + same definition = same output.
  */
 
@@ -17,42 +17,44 @@ export const datasetInputSchema = z.object({
 
 export type DatasetInput = z.infer<typeof datasetInputSchema>;
 
-// Map query: SQL-based transformation logic
-export const mapQuerySchema = z.object({
+// Layer query: SQL-based transformation logic
+export const layerQuerySchema = z.object({
   // The primary query defining the map output
   // Uses aliases from inputs (e.g., SELECT * FROM roads WHERE type = 'highway')
   sql: z.string().min(1),
-  
+
   // Named parameters for query (safe parameterization)
   parameters: z.record(z.union([z.string(), z.number(), z.boolean()])).optional(),
-  
+
   // Output CRS (defaults to WGS84)
-  outputCrs: z.object({
-    type: z.literal('EPSG'),
-    code: z.number().int().positive().default(4326),
-  }).optional(),
+  outputCrs: z
+    .object({
+      type: z.literal('EPSG'),
+      code: z.number().int().positive().default(4326),
+    })
+    .optional(),
 });
 
-export type MapQuery = z.infer<typeof mapQuerySchema>;
+export type LayerQuery = z.infer<typeof layerQuerySchema>;
 
 // Refresh policy: when to recompute the map
 export const refreshPolicySchema = z.enum([
-  'manual',      // Only on explicit refresh
-  'on-input',    // When any input dataset changes
-  'scheduled',   // On a schedule (cron-like)
+  'manual', // Only on explicit refresh
+  'on-input', // When any input dataset changes
+  'scheduled', // On a schedule (cron-like)
 ]);
 
 export type RefreshPolicy = z.infer<typeof refreshPolicySchema>;
 
-// Map metadata
-export const mapMetadataSchema = z.object({
+// Layer metadata
+export const layerMetadataSchema = z.object({
   name: z.string().min(1).max(255),
   description: z.string().optional(),
   tags: z.array(z.string()).default([]),
   category: z.string().optional(), // E.g., "transportation", "boundaries"
 });
 
-export type MapMetadata = z.infer<typeof mapMetadataSchema>;
+export type LayerMetadata = z.infer<typeof layerMetadataSchema>;
 
 // Materialization strategy
 export const materializationSchema = z.object({
@@ -64,17 +66,17 @@ export const materializationSchema = z.object({
 
 export type Materialization = z.infer<typeof materializationSchema>;
 
-// Full MapDefinition schema
-export const mapDefinitionSchema = z.object({
+// Full LayerDefinition schema
+export const layerDefinitionSchema = z.object({
   id: z.string().uuid(),
-  metadata: mapMetadataSchema,
-  
+  metadata: layerMetadataSchema,
+
   // Inputs: one or more RAW datasets
   inputs: z.array(datasetInputSchema).min(1),
-  
+
   // The cartographic query
-  query: mapQuerySchema,
-  
+  query: layerQuerySchema,
+
   // Output specification
   output: z.object({
     geometryType: z.enum([
@@ -87,57 +89,66 @@ export const mapDefinitionSchema = z.object({
       'GeometryCollection',
     ]),
     // Output fields (derived from query)
-    fields: z.array(z.object({
-      name: z.string(),
-      type: z.enum(['string', 'number', 'boolean', 'date', 'json']),
-    })),
+    fields: z.array(
+      z.object({
+        name: z.string(),
+        type: z.enum(['string', 'number', 'boolean', 'date', 'json']),
+      })
+    ),
   }),
-  
+
   // Storage for materialized output
-  storageRef: z.object({
-    table: z.string(),
-    schema: z.string().default('map'),
-  }).optional(),
-  
+  storageRef: z
+    .object({
+      table: z.string(),
+      schema: z.string().default('layer'),
+    })
+    .optional(),
+
   // Materialization settings
   materialization: materializationSchema,
-  
+
   // Provenance
   createdBy: z.string(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
-  
+
   // Status
   status: z.enum(['draft', 'active', 'deprecated']).default('draft'),
 });
 
-export type MapDefinition = z.infer<typeof mapDefinitionSchema>;
+export type LayerDefinition = z.infer<typeof layerDefinitionSchema>;
 
 /**
- * Validation: ensure MAP definitions don't contain forbidden fields
+ * Validation: ensure layer definitions don't contain forbidden fields
  */
-export function validateMapDefinition(map: MapDefinition): { valid: boolean; errors: string[] } {
+export function validateLayerDefinition(layer: LayerDefinition): {
+  valid: boolean;
+  errors: string[];
+} {
   const errors: string[] = [];
-  
+
   // Check for forbidden style/UI fields in query
   const forbiddenKeywords = ['color', 'style', 'symbol', 'icon', 'label', 'opacity', 'width'];
-  const lowerQuery = map.query.sql.toLowerCase();
-  
+  const lowerQuery = layer.query.sql.toLowerCase();
+
   for (const keyword of forbiddenKeywords) {
     if (lowerQuery.includes(keyword)) {
-      errors.push(`Query contains forbidden UI keyword: "${keyword}". Style logic belongs in VIEW layer.`);
+      errors.push(
+        `Query contains forbidden UI keyword: "${keyword}". Style logic belongs in VIEW layer.`
+      );
     }
   }
-  
+
   // Ensure all inputs are valid UUIDs
-  for (const input of map.inputs) {
+  for (const input of layer.inputs) {
     try {
       z.string().uuid().parse(input.datasetId);
     } catch {
       errors.push(`Invalid dataset ID: ${input.datasetId}`);
     }
   }
-  
+
   return {
     valid: errors.length === 0,
     errors,
@@ -145,23 +156,23 @@ export function validateMapDefinition(map: MapDefinition): { valid: boolean; err
 }
 
 /**
- * Create a new map definition
+ * Create a new layer definition
  */
-export function createMapDefinition(
-  partial: Omit<MapDefinition, 'id' | 'createdAt' | 'updatedAt' | 'status'>
-): MapDefinition {
-  const map = mapDefinitionSchema.parse({
+export function createLayerDefinition(
+  partial: Omit<LayerDefinition, 'id' | 'createdAt' | 'updatedAt' | 'status'>
+): LayerDefinition {
+  const layer = layerDefinitionSchema.parse({
     ...partial,
     id: crypto.randomUUID(),
     createdAt: new Date(),
     updatedAt: new Date(),
     status: 'draft',
   });
-  
-  const validation = validateMapDefinition(map);
+
+  const validation = validateLayerDefinition(layer);
   if (!validation.valid) {
-    throw new Error(`Invalid map definition: ${validation.errors.join(', ')}`);
+    throw new Error(`Invalid layer definition: ${validation.errors.join(', ')}`);
   }
-  
-  return map;
+
+  return layer;
 }

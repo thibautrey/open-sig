@@ -1,26 +1,26 @@
-"use client"
+'use client';
 
-import { cn } from "@/lib/utils"
+import { cn } from '@/lib/utils';
 
 interface StatusBarProps {
-  className?: string
-  coordinates?: { lat: number; lng: number }
-  zoom?: number
-  scale?: string
-  crs?: string
+  className?: string;
+  coordinates?: { lat: number; lng: number };
+  zoom?: number;
+  scale?: string;
+  crs?: string;
 }
 
 export function StatusBar({
   className,
   coordinates = { lat: 48.8534, lng: 2.3488 },
   zoom = 12,
-  scale = "1:50,000",
-  crs = "EPSG:4326",
+  scale = '1:50,000',
+  crs = '',
 }: StatusBarProps) {
   return (
     <div
       className={cn(
-        "flex h-7 shrink-0 items-center justify-between border-t bg-muted/50 px-2 md:px-3 text-xs text-muted-foreground overflow-x-auto",
+        'flex h-7 shrink-0 items-center justify-between border-t bg-muted/50 px-2 md:px-3 text-xs text-muted-foreground overflow-x-auto',
         className
       )}
     >
@@ -47,12 +47,7 @@ export function StatusBar({
           <span className="font-medium">CRS:</span>
           <span>{crs}</span>
         </div>
-        <div className="hidden md:block h-3 w-px bg-border" />
-        <div className="flex items-center gap-1 md:gap-1.5">
-          <span className="text-green-600">●</span>
-          <span className="hidden sm:inline">Connecté</span>
-        </div>
       </div>
     </div>
-  )
+  );
 }

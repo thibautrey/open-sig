@@ -1,29 +1,28 @@
-"use client"
+'use client';
 
-import { Info, Layers, Settings, X } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { cn } from "@/lib/utils"
-import { useState } from "react"
+import { Info, Layers, Settings, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 interface PropertiesPanelProps {
-  className?: string
-  defaultOpen?: boolean
+  className?: string;
+  defaultOpen?: boolean;
 }
 
 export function PropertiesPanel({ className, defaultOpen = false }: PropertiesPanelProps) {
-  const [isOpen, setIsOpen] = useState(defaultOpen)
+  const t = useTranslations('propertiesPanel');
+  const tBasemap = useTranslations('basemap');
+  const tCrs = useTranslations('crs');
+  const [isOpen, setIsOpen] = useState(defaultOpen);
 
   if (!isOpen) {
     return (
-      <div className={cn("hidden md:flex flex-col gap-2 p-2 border-l bg-background", className)}>
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-9 w-9"
-          onClick={() => setIsOpen(true)}
-        >
+      <div className={cn('hidden md:flex flex-col gap-2 p-2 border-l bg-background', className)}>
+        <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setIsOpen(true)}>
           <Info className="h-4 w-4" />
         </Button>
         <Button variant="outline" size="icon" className="h-9 w-9">
@@ -33,24 +32,14 @@ export function PropertiesPanel({ className, defaultOpen = false }: PropertiesPa
           <Settings className="h-4 w-4" />
         </Button>
       </div>
-    )
+    );
   }
 
   return (
-    <div
-      className={cn(
-        "hidden md:flex w-80 shrink-0 flex-col border-l bg-background",
-        className
-      )}
-    >
+    <div className={cn('hidden md:flex w-80 shrink-0 flex-col border-l bg-background', className)}>
       <div className="flex items-center justify-between border-b px-4 py-3">
-        <h3 className="font-semibold">Propriétés</h3>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => setIsOpen(false)}
-        >
+        <h3 className="font-semibold">{t('title')}</h3>
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsOpen(false)}>
           <X className="h-4 w-4" />
         </Button>
       </div>
@@ -58,15 +47,15 @@ export function PropertiesPanel({ className, defaultOpen = false }: PropertiesPa
         <TabsList className="grid w-full grid-cols-3 px-2 pt-2">
           <TabsTrigger value="info" className="text-xs">
             <Info className="mr-1.5 h-3.5 w-3.5" />
-            Info
+            {t('info')}
           </TabsTrigger>
           <TabsTrigger value="layers" className="text-xs">
             <Layers className="mr-1.5 h-3.5 w-3.5" />
-            Couches
+            {t('layers')}
           </TabsTrigger>
           <TabsTrigger value="settings" className="text-xs">
             <Settings className="mr-1.5 h-3.5 w-3.5" />
-            Config
+            {t('settings')}
           </TabsTrigger>
         </TabsList>
 
@@ -75,32 +64,32 @@ export function PropertiesPanel({ className, defaultOpen = false }: PropertiesPa
             <div className="space-y-4">
               <div>
                 <h4 className="text-sm font-medium text-muted-foreground mb-1">
-                  Élément sélectionné
+                  {t('selectedElement')}
                 </h4>
-                <p className="text-sm">Aucun élément sélectionné</p>
+                <p className="text-sm">{t('noSelection')}</p>
               </div>
-              
+
               <div className="rounded-lg border p-3 space-y-2">
-                <h4 className="text-sm font-medium">Position du curseur</h4>
+                <h4 className="text-sm font-medium">{t('cursorPosition')}</h4>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <span className="text-muted-foreground">Lat:</span>
+                    <span className="text-muted-foreground">{t('lat')}</span>
                     <span className="ml-1 font-mono">48.8534</span>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Lng:</span>
+                    <span className="text-muted-foreground">{t('lng')}</span>
                     <span className="ml-1 font-mono">2.3488</span>
                   </div>
                 </div>
               </div>
 
               <div className="rounded-lg border p-3 space-y-2">
-                <h4 className="text-sm font-medium">Échelle</h4>
+                <h4 className="text-sm font-medium">{t('scale')}</h4>
                 <p className="text-xs text-muted-foreground">1:50,000</p>
               </div>
 
               <div className="rounded-lg border p-3 space-y-2">
-                <h4 className="text-sm font-medium">Système de coordonnées</h4>
+                <h4 className="text-sm font-medium">{t('coordinateSystem')}</h4>
                 <p className="text-xs text-muted-foreground">WGS 84 (EPSG:4326)</p>
               </div>
             </div>
@@ -109,9 +98,9 @@ export function PropertiesPanel({ className, defaultOpen = false }: PropertiesPa
           <TabsContent value="layers" className="m-0 p-4">
             <div className="space-y-4">
               <div className="rounded-lg border p-3">
-                <h4 className="text-sm font-medium mb-2">Ordre des couches</h4>
+                <h4 className="text-sm font-medium mb-2">{t('layerOrder')}</h4>
                 <p className="text-xs text-muted-foreground">
-                  Glissez-déposez pour réorganiser les couches
+                  {t('dragToReorder')}
                 </p>
               </div>
 
@@ -135,31 +124,31 @@ export function PropertiesPanel({ className, defaultOpen = false }: PropertiesPa
           <TabsContent value="settings" className="m-0 p-4">
             <div className="space-y-4">
               <div className="rounded-lg border p-3 space-y-2">
-                <h4 className="text-sm font-medium">Fond de carte</h4>
+                <h4 className="text-sm font-medium">{t('basemap')}</h4>
                 <select className="w-full rounded-md border bg-background px-3 py-2 text-sm">
-                  <option>OpenStreetMap</option>
-                  <option>Satellite</option>
-                  <option>Terrain</option>
-                  <option>Sombre</option>
+                  <option>{tBasemap('openStreetMap')}</option>
+                  <option>{tBasemap('satellite')}</option>
+                  <option>{tBasemap('terrain')}</option>
+                  <option>{tBasemap('dark')}</option>
                 </select>
               </div>
 
               <div className="rounded-lg border p-3 space-y-2">
-                <h4 className="text-sm font-medium">Projection</h4>
+                <h4 className="text-sm font-medium">{t('projection')}</h4>
                 <select className="w-full rounded-md border bg-background px-3 py-2 text-sm">
-                  <option>Web Mercator (EPSG:3857)</option>
-                  <option>WGS 84 (EPSG:4326)</option>
-                  <option>Lambert 93 (EPSG:2154)</option>
+                  <option>{tCrs('webMercator')}</option>
+                  <option>{tCrs('wgs84')}</option>
+                  <option>{tCrs('lambert93')}</option>
                 </select>
               </div>
 
               <div className="rounded-lg border p-3 space-y-2">
-                <h4 className="text-sm font-medium">Unités</h4>
+                <h4 className="text-sm font-medium">{t('units')}</h4>
                 <select className="w-full rounded-md border bg-background px-3 py-2 text-sm">
-                  <option>Mètres</option>
-                  <option>Kilomètres</option>
-                  <option>Pieds</option>
-                  <option>Miles</option>
+                  <option>{t('meters')}</option>
+                  <option>{t('kilometers')}</option>
+                  <option>{t('feet')}</option>
+                  <option>{t('miles')}</option>
                 </select>
               </div>
             </div>
@@ -167,5 +156,5 @@ export function PropertiesPanel({ className, defaultOpen = false }: PropertiesPa
         </ScrollArea>
       </Tabs>
     </div>
-  )
+  );
 }
